@@ -1,4 +1,4 @@
-FROM golang:1.26.3-alpine3.22 AS bg-builder
+FROM golang:1.27.5-alpine3.25 AS bg-builder
 RUN apk add ca-certificates git
 ARG current_time
 ARG git_description

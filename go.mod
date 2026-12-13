@@ -1,6 +1,6 @@
 module github.com/datewu/set-img
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/datewu/gtea v0.6.0
