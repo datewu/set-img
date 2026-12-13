@@ -51,6 +51,8 @@ func myRoutes(app *gtea.App, r *router.RoutesGroup) {
 	myGzip.Get("/profile", h.profile)
 	myGzip.Get("/deploys", h.deploys)
 	myGzip.Get("/sts", h.sts)
+	myGzip.Get("/create", h.createForm)
+	myGzip.Post("/create", h.createWorkload)
 	myGzip.Put("/update/resource", h.updateResouce)
 	myGzip.Put("/scale", h.scaleResource)
 	myGzip.Post("/update/cdn", h.updateCDN)

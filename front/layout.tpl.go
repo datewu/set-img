@@ -64,6 +64,9 @@ func InitOrReload() error {
 	if err := initTable(); err != nil {
 		return err
 	}
+	if err := initCreate(); err != nil {
+		return err
+	}
 	return nil
 }
 

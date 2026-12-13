@@ -47,6 +47,7 @@ func TestTableViewRender(t *testing.T) {
 		`name="replicas" value="3"`,
 		`class="form-input replicas-input"`,
 		`data-current="3"`,
+		`href="/my/create?kind=deploy&ns=test-ns"`,
 	} {
 		if !strings.Contains(rendered, want) {
 			t.Errorf("rendered table is missing %q", want)

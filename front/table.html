@@ -2,9 +2,14 @@
 <div class="dashboard-wrapper">
   <!-- Control Panel -->
   <div class="control-panel">
-    <div class="panel-header">
-      <h2 class="panel-title">{{ if eq .Kind "deploy" }}Deployments{{ else }}Statefulsets{{ end }}</h2>
-      <p class="panel-subtitle">Manage container images across namespaces</p>
+    <div class="panel-header panel-header-row">
+      <div>
+        <h2 class="panel-title">{{ if eq .Kind "deploy" }}Deployments{{ else }}Statefulsets{{ end }}</h2>
+        <p class="panel-subtitle">Manage container images across namespaces</p>
+      </div>
+      <a href="/my/create?kind={{ .Kind }}&ns={{ .CreateNamespace }}" hx-target="#content" class="btn btn-primary btn-sm">
+        ＋ New {{ if eq .Kind "deploy" }}Deployment{{ else }}Statefulset{{ end }}
+      </a>
     </div>
 
     <!-- Active Namespaces & Presets Dashboard -->

@@ -1289,3 +1289,247 @@ body {
   box-shadow: 0 0 12px rgba(14, 165, 233, 0.15) !important;
 }
 
+
+/* ===== Create Workload Form Styles ===== */
+
+.nav-btn-create {
+  color: var(--text-primary);
+  background: rgba(99, 102, 241, 0.14);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.nav-btn-create:hover {
+  background: rgba(99, 102, 241, 0.25);
+  border-color: var(--accent-primary);
+}
+
+.panel-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.create-wrapper {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.create-card {
+  gap: 1.4rem;
+}
+
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.create-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.create-section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.kind-selector {
+  display: inline-flex;
+  gap: 0.5rem;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border-dim);
+  padding: 0.3rem;
+  border-radius: 10px;
+  width: fit-content;
+}
+
+.kind-pill {
+  cursor: pointer;
+  position: relative;
+}
+
+.kind-pill input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.kind-pill span {
+  display: inline-block;
+  padding: 0.45rem 1rem;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.kind-pill input[type="radio"]:checked + span {
+  background: var(--accent-gradient);
+  color: white;
+  box-shadow: var(--accent-glow);
+}
+
+.create-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.create-grid-compact {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.8rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-field .dashboard-label {
+  margin-bottom: 0;
+}
+
+.form-field-wide {
+  grid-column: 1 / -1;
+}
+
+.field-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.field-hint code {
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.1);
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+}
+
+.advance-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border-dim);
+}
+
+.btn-advance-toggle.active {
+  border-color: var(--accent-primary);
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.advance-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.advance-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.advance-subcard {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border-dim);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+}
+
+.advance-check-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+
+.advance-check-header input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.advance-subcard-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.advance-subcard-desc {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.advance-subcard-body {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-dim);
+}
+
+.advance-vol-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.volumes-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.volume-pair {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.vol-claim-input {
+  flex: 1 1 160px;
+  font-family: monospace;
+}
+
+.vol-mount-input {
+  flex: 1.2 1 180px;
+  font-family: monospace;
+}
+
+.vol-mode-select {
+  flex: 0 0 130px;
+}
+
+.vol-size-input {
+  flex: 0 0 100px;
+  font-family: monospace;
+}
+
+.create-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-dim);
+}
+
+@media (max-width: 640px) {
+  .create-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,8 +1,10 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	"github.com/datewu/set-img/internal/auth/github"
 	"github.com/datewu/set-img/internal/k8s"
 	apps_v1 "k8s.io/api/apps/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 )
 
 func serverVersion(a *gtea.App) func(w http.ResponseWriter, r *http.Request) {
@@ -82,39 +85,79 @@ func (m *myHandler) logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *myHandler) deploys(w http.ResponseWriter, r *http.Request) {
-	ns := handler.ReadQuery(r, "ns", "wu")
-	view := &front.TableView{
-		Description: "deployments by " + m.user,
-		Namespace:   ns,
-		Kind:        "deploy",
-	}
-	var ds []apps_v1.Deployment
-	var err error
-	label := fmt.Sprintf("image-user=%s", m.user)
-	if ns == "all" || ns == "" {
-		ds, err = k8s.ListDeployWithLabels("", label)
-	} else if strings.Contains(ns, ",") {
-		namespaces := strings.Split(ns, ",")
-		for _, n := range namespaces {
-			n = strings.TrimSpace(n)
-			if n == "" {
-				continue
-			}
-			items, kerr := k8s.ListDeployWithLabels(n, label)
-			if kerr != nil {
-				err = kerr
-				break
-			}
-			ds = append(ds, items...)
-		}
-	} else {
-		ds, err = k8s.ListDeployWithLabels(ns, label)
-	}
+	ns := handler.ReadQuery(r, "ns", k8s.DefaultNamespace)
+	view, err := m.buildWorkloadTable("deploy", ns)
 	if err != nil {
 		handler.ServerErr(w, err)
 		return
 	}
-	view.AddDeploys(ds)
+	m.renderTableView(w, r, view)
+}
+
+func (m *myHandler) sts(w http.ResponseWriter, r *http.Request) {
+	ns := handler.ReadQuery(r, "ns", k8s.DefaultNamespace)
+	view, err := m.buildWorkloadTable("sts", ns)
+	if err != nil {
+		handler.ServerErr(w, err)
+		return
+	}
+	m.renderTableView(w, r, view)
+}
+
+func (m *myHandler) buildWorkloadTable(kind, ns string) (*front.TableView, error) {
+	label := fmt.Sprintf("image-user=%s", m.user)
+	view := &front.TableView{
+		Namespace: ns,
+		Kind:      kind,
+	}
+	switch kind {
+	case "deploy":
+		view.Description = "deployments by " + m.user
+		ds, err := listForNamespaces(ns, func(n string) ([]apps_v1.Deployment, error) {
+			return k8s.ListDeployWithLabels(n, label)
+		})
+		if err != nil {
+			return nil, err
+		}
+		view.AddDeploys(ds)
+	case "sts":
+		view.Description = "statefulsets by " + m.user
+		ss, err := listForNamespaces(ns, func(n string) ([]apps_v1.StatefulSet, error) {
+			return k8s.ListStsWithLabels(n, label)
+		})
+		if err != nil {
+			return nil, err
+		}
+		view.AddSts(ss)
+	default:
+		return nil, fmt.Errorf("unsupported workload kind: %s", kind)
+	}
+	return view, nil
+}
+
+func listForNamespaces[T any](ns string, fetch func(string) ([]T, error)) ([]T, error) {
+	if ns == "all" || ns == "" {
+		return fetch("")
+	}
+	if !strings.Contains(ns, ",") {
+		return fetch(ns)
+	}
+	var out []T
+	for _, n := range strings.Split(ns, ",") {
+		n = strings.TrimSpace(n)
+		if n == "" {
+			continue
+		}
+		items, err := fetch(n)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, items...)
+	}
+	return out, nil
+}
+
+func (m *myHandler) renderTableView(w http.ResponseWriter, r *http.Request, view *front.TableView) {
 	if r.Header.Get("HX-Request") == "" {
 		layout := front.NewLayout(m.user, m.app.Env())
 		if err := view.FullPageRender(w, layout); err != nil {
@@ -127,40 +170,20 @@ func (m *myHandler) deploys(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (m *myHandler) sts(w http.ResponseWriter, r *http.Request) {
-	ns := handler.ReadQuery(r, "ns", "wu")
-	view := &front.TableView{
-		Description: "statefulsets by " + m.user,
-		Namespace:   ns,
-		Kind:        "sts",
+func (m *myHandler) createForm(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSpace(handler.ReadQuery(r, "kind", "deploy"))
+	if kind != "sts" {
+		kind = "deploy"
 	}
-	var ss []apps_v1.StatefulSet
-	var err error
-	label := fmt.Sprintf("image-user=%s", m.user)
-	if ns == "all" || ns == "" {
-		ss, err = k8s.ListStsWithLabels("", label)
-	} else if strings.Contains(ns, ",") {
-		namespaces := strings.Split(ns, ",")
-		for _, n := range namespaces {
-			n = strings.TrimSpace(n)
-			if n == "" {
-				continue
-			}
-			items, kerr := k8s.ListStsWithLabels(n, label)
-			if kerr != nil {
-				err = kerr
-				break
-			}
-			ss = append(ss, items...)
-		}
-	} else {
-		ss, err = k8s.ListStsWithLabels(ns, label)
+	ns := strings.TrimSpace(handler.ReadQuery(r, "ns", k8s.DefaultNamespace))
+	if ns == "" || ns == "all" || strings.Contains(ns, ",") {
+		ns = k8s.DefaultNamespace
 	}
-	if err != nil {
-		handler.ServerErr(w, err)
-		return
+	view := front.CreateView{
+		User:      m.user,
+		Kind:      kind,
+		Namespace: ns,
 	}
-	view.AddSts(ss)
 	if r.Header.Get("HX-Request") == "" {
 		layout := front.NewLayout(m.user, m.app.Env())
 		if err := view.FullPageRender(w, layout); err != nil {
@@ -171,6 +194,166 @@ func (m *myHandler) sts(w http.ResponseWriter, r *http.Request) {
 	if err := view.Render(w); err != nil {
 		handler.ServerErr(w, err)
 	}
+}
+
+func (m *myHandler) createWorkload(w http.ResponseWriter, r *http.Request) {
+	spec, err := parseCreateWorkloadForm(r, m.user)
+	if err != nil {
+		handler.BadRequestMsg(w, err.Error())
+		return
+	}
+	if err := spec.Create(r.Context()); err != nil {
+		if errors.Is(err, k8s.ErrValidation) {
+			handler.BadRequestMsg(w, err.Error())
+			return
+		}
+		if apierrors.IsAlreadyExists(err) {
+			handler.WriteJSON(w, http.StatusConflict, handler.Envelope{"error": err.Error()}, nil)
+			return
+		}
+		handler.ServerErr(w, err)
+		return
+	}
+
+	routeKind := "deploys"
+	if spec.Kind == "sts" {
+		routeKind = "sts"
+	}
+	targetURL := fmt.Sprintf("/my/%s?ns=%s", routeKind, url.QueryEscape(spec.Ns))
+	if r.Header.Get("HX-Request") != "" {
+		view, err := m.buildWorkloadTable(spec.Kind, spec.Ns)
+		if err != nil {
+			w.Header().Set("HX-Redirect", targetURL)
+			handler.OKText(w, "ok")
+			return
+		}
+		w.Header().Set("HX-Push-Url", targetURL)
+		m.renderTableView(w, r, view)
+		return
+	}
+	http.Redirect(w, r, targetURL, http.StatusSeeOther)
+}
+
+func parseCreateWorkloadForm(r *http.Request, owner string) (*k8s.CreateWorkloadSpec, error) {
+	if err := r.ParseForm(); err != nil {
+		return nil, err
+	}
+	replicas := int64(1)
+	if raw := strings.TrimSpace(r.FormValue("replicas")); raw != "" {
+		val, err := strconv.ParseInt(raw, 10, 32)
+		if err != nil || val < 0 {
+			return nil, errors.New("replicas must be a non-negative integer")
+		}
+		replicas = val
+	}
+
+	spec := &k8s.CreateWorkloadSpec{
+		Ns:              strings.TrimSpace(r.FormValue("ns")),
+		Kind:            strings.TrimSpace(r.FormValue("kind")),
+		Name:            strings.TrimSpace(r.FormValue("name")),
+		ContainerName:   strings.TrimSpace(r.FormValue("cname")),
+		Image:           strings.TrimSpace(r.FormValue("image")),
+		ImagePullPolicy: strings.TrimSpace(r.FormValue("pull_policy")),
+		Replicas:        int32(replicas),
+		Env:             parseEnvForm(r.Form),
+		CPULimit:        strings.TrimSpace(r.FormValue("cpu_limit")),
+		MemoryLimit:     strings.TrimSpace(r.FormValue("mem_limit")),
+		Owner:           owner,
+	}
+
+	if isFormChecked(r.FormValue("enable_service")) {
+		cPort, err := parsePortField(r.FormValue("svc_container_port"), 0)
+		if err != nil || cPort == 0 {
+			return nil, errors.New("container port must be between 1 and 65535")
+		}
+		sPort, err := parsePortField(r.FormValue("svc_port"), k8s.DefaultServicePort)
+		if err != nil {
+			return nil, errors.New("service port must be between 1 and 65535")
+		}
+		spec.Service = k8s.ServiceSpec{
+			Enabled:       true,
+			Name:          strings.TrimSpace(r.FormValue("svc_name")),
+			ContainerPort: cPort,
+			ServicePort:   sPort,
+			PortName:      strings.TrimSpace(r.FormValue("svc_port_name")),
+			Protocol:      strings.TrimSpace(r.FormValue("svc_protocol")),
+		}
+	}
+
+	if isFormChecked(r.FormValue("enable_ingress")) {
+		spec.Ingress = k8s.IngressSpec{
+			Enabled: true,
+			Domain:  strings.TrimSpace(r.FormValue("ingress_domain")),
+		}
+	}
+
+	claims := r.Form["vol_claim"]
+	mounts := r.Form["vol_mount_path"]
+	modes := r.Form["vol_mode"]
+	sizes := r.Form["vol_size"]
+	volCount := max(len(claims), len(mounts))
+	for i := 0; i < volCount; i++ {
+		claim := sliceAt(claims, i)
+		mount := sliceAt(mounts, i)
+		mode := sliceAt(modes, i)
+		size := sliceAt(sizes, i)
+		if claim == "" && mount == "" {
+			continue
+		}
+		spec.Volumes = append(spec.Volumes, k8s.VolumeMountSpec{
+			ClaimName:   claim,
+			MountPath:   mount,
+			Existing:    mode == "existing",
+			StorageSize: size,
+		})
+	}
+
+	return spec, nil
+}
+
+func isFormChecked(v string) bool {
+	v = strings.TrimSpace(v)
+	return v == "true" || v == "on" || v == "1"
+}
+
+func parsePortField(raw string, defaultPort int32) (int32, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return defaultPort, nil
+	}
+	p, err := strconv.ParseInt(raw, 10, 32)
+	if err != nil || p < 1 || p > 65535 {
+		return 0, errors.New("invalid port")
+	}
+	return int32(p), nil
+}
+
+func sliceAt(s []string, idx int) string {
+	if idx < 0 || idx >= len(s) {
+		return ""
+	}
+	return strings.TrimSpace(s[idx])
+}
+
+func parseEnvForm(form url.Values) []k8s.EnvVar {
+	keys, ok := form["env_key"]
+	if !ok {
+		return nil
+	}
+	vals := form["env_val"]
+	envs := make([]k8s.EnvVar, 0, len(keys))
+	for i, key := range keys {
+		key = strings.TrimSpace(key)
+		if key == "" {
+			continue
+		}
+		val := ""
+		if i < len(vals) {
+			val = strings.TrimSpace(vals[i])
+		}
+		envs = append(envs, k8s.EnvVar{Name: key, Value: val})
+	}
+	return envs
 }
 
 func (m *myHandler) updateCDN(w http.ResponseWriter, r *http.Request) {
@@ -253,20 +436,9 @@ func (m *myHandler) updateResouce(w http.ResponseWriter, r *http.Request) {
 		CName: r.FormValue("cname"),
 		Img:   r.FormValue("image"),
 	}
-	if keys, ok := r.Form["env_key"]; ok {
+	if _, ok := r.Form["env_key"]; ok {
 		c.UpdateEnv = true
-		vals := r.Form["env_val"]
-		for i, key := range keys {
-			key = strings.TrimSpace(key)
-			if key == "" {
-				continue
-			}
-			val := ""
-			if i < len(vals) {
-				val = strings.TrimSpace(vals[i])
-			}
-			c.Env = append(c.Env, k8s.EnvVar{Name: key, Value: val})
-		}
+		c.Env = parseEnvForm(r.Form)
 	}
 	err = c.UpdateResource(fmt.Sprintf("image-user=%s", m.user))
 	if err != nil {

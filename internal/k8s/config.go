@@ -15,7 +15,7 @@ type Conf struct {
 	Mode, ConfFile string
 }
 
-var classicalClientSet *kubernetes.Clientset
+var classicalClientSet kubernetes.Interface
 
 // InitClientSet ...
 func InitClientSet(c *Conf) error {
@@ -26,6 +26,11 @@ func InitClientSet(c *Conf) error {
 	}
 	classicalClientSet = cli
 	return nil
+}
+
+// SetClient sets the Kubernetes client interface (useful for custom clients or tests).
+func SetClient(cli kubernetes.Interface) {
+	classicalClientSet = cli
 }
 
 func loadRestConfig(conf *Conf) *rest.Config {

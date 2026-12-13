@@ -184,3 +184,21 @@ func (t TableView) ActiveNamespaces() []string {
 	}
 	return res
 }
+
+// CreateNamespace returns a concrete namespace suitable for pre-filling the create form.
+func (t TableView) CreateNamespace() string {
+	ns := strings.TrimSpace(t.Namespace)
+	if ns == "" || ns == "all" {
+		return "wu"
+	}
+	if strings.Contains(ns, ",") {
+		for _, p := range strings.Split(ns, ",") {
+			p = strings.TrimSpace(p)
+			if p != "" && p != "all" {
+				return p
+			}
+		}
+		return "wu"
+	}
+	return ns
+}

@@ -1,0 +1,357 @@
+{{ define "content" }}
+<div class="dashboard-wrapper create-wrapper">
+  <div class="control-panel create-card">
+    <div class="panel-header panel-header-row">
+      <div>
+        <h2 class="panel-title">Create Workload</h2>
+        <p class="panel-subtitle">Create a new Deployment or StatefulSet in your microk8s cluster</p>
+      </div>
+      <a id="create-back-link" href="/my/{{ if eq .Kind "sts" }}sts{{ else }}deploys{{ end }}?ns={{ .Namespace }}" hx-target="#content" class="btn btn-secondary btn-sm">
+        ← Back
+      </a>
+    </div>
+
+    <form id="create-workload-form"
+          hx-post="/my/create"
+          hx-target="#content"
+          hx-swap="innerHTML"
+          hx-disabled-elt="#create-submit-btn"
+          class="create-form">
+
+      <!-- Kind Toggle -->
+      <div class="create-section">
+        <label class="dashboard-label">Workload Type</label>
+        <div class="kind-selector" role="radiogroup" aria-label="Workload Type">
+          <label class="kind-pill">
+            <input type="radio" name="kind" value="deploy" {{ if ne .Kind "sts" }}checked{{ end }} onchange="updateCreateKindUI(this.value)" />
+            <span>Deployment</span>
+          </label>
+          <label class="kind-pill">
+            <input type="radio" name="kind" value="sts" {{ if eq .Kind "sts" }}checked{{ end }} onchange="updateCreateKindUI(this.value)" />
+            <span>StatefulSet</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Minimal Required Fields -->
+      <div class="create-grid">
+        <div class="form-field">
+          <label for="create-ns-input" class="dashboard-label">Namespace</label>
+          <input id="create-ns-input" type="text" name="ns" value="{{ .Namespace }}" required placeholder="wu"
+                 pattern="[a-z0-9]([-a-z0-9]*[a-z0-9])?"
+                 title="Lowercase DNS label (e.g. wu)"
+                 class="form-input" />
+        </div>
+
+        <div class="form-field">
+          <label for="create-name-input" class="dashboard-label">Name</label>
+          <input id="create-name-input" type="text" name="name" value="" required placeholder="e.g. my-app"
+                 pattern="[a-z0-9]([-a-z0-9]*[a-z0-9])?"
+                 title="Lowercase DNS label (a-z, 0-9, -)"
+                 class="form-input" />
+        </div>
+
+        <div class="form-field">
+          <label for="create-replicas-input" class="dashboard-label">Replicas</label>
+          <input id="create-replicas-input" type="number" name="replicas" value="1" min="0" step="1" required
+                 class="form-input" />
+        </div>
+
+        <div class="form-field form-field-wide">
+          <label for="create-image-input" class="dashboard-label">Image Tag</label>
+          <input id="create-image-input" type="text" name="image" value="" required
+                 placeholder="e.g. ghcr.io/datewu/my-app:v0.1.0"
+                 class="form-input image-text-input" />
+        </div>
+      </div>
+
+      <!-- Environment Variables -->
+      <div class="create-section">
+        <div class="create-section-header">
+          <div>
+            <span class="dashboard-label" style="margin-bottom: 0;">Environment Variables</span>
+            <p class="field-hint">Optional key-value pairs (also supports <code>valueFrom(secretKeyRef:name:key)</code>)</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addCreateEnvPair(this)">
+            <span>＋</span> Add Variable
+          </button>
+        </div>
+        <div id="create-env-inputs" class="env-inputs-container"></div>
+      </div>
+
+      <!-- Advance Toggle Button -->
+      <div class="advance-toggle-row">
+        <button type="button" id="toggle-advance-btn" class="btn btn-secondary btn-advance-toggle"
+                onclick="toggleAdvanceOptions(this)" aria-expanded="false">
+          <span class="advance-icon">⚙️</span>
+          <span>Advance</span>
+          <span class="advance-chevron">▸</span>
+        </button>
+        <span class="advance-hint">Expose Service, Add Ingress (domain), Binding PV (volumes &amp; volumeMounts)</span>
+      </div>
+
+      <!-- Advanced Options Panel -->
+      <div id="advance-options" class="advance-panel" style="display: none;">
+        <!-- Expose Service -->
+        <div class="advance-subcard">
+          <label class="advance-check-header">
+            <input type="checkbox" id="enable-service" name="enable_service" value="true" onchange="toggleServiceFields(this.checked)" />
+            <span class="advance-subcard-title">🌐 Expose Service</span>
+            <span class="advance-subcard-desc">ClusterIP Service routing port to container port</span>
+          </label>
+          <div id="service-fields" class="advance-subcard-body" style="display: none;">
+            <div class="create-grid create-grid-compact">
+              <div class="form-field">
+                <label for="svc-name-input" class="dashboard-label">Service Name</label>
+                <input id="svc-name-input" type="text" name="svc_name" value="" placeholder="Defaults to workload name"
+                       class="form-input" disabled />
+              </div>
+              <div class="form-field">
+                <label for="svc-cport-input" class="dashboard-label">Container Port</label>
+                <input id="svc-cport-input" type="number" name="svc_container_port" value="8080" min="1" max="65535" required
+                       placeholder="8080" class="form-input" disabled />
+              </div>
+              <div class="form-field">
+                <label for="svc-port-input" class="dashboard-label">Service Port</label>
+                <input id="svc-port-input" type="number" name="svc_port" value="80" min="1" max="65535"
+                       placeholder="80" class="form-input" disabled />
+              </div>
+              <div class="form-field">
+                <label for="svc-port-name-input" class="dashboard-label">Port Name</label>
+                <input id="svc-port-name-input" type="text" name="svc_port_name" value="http"
+                       placeholder="http" class="form-input" disabled />
+              </div>
+              <div class="form-field">
+                <label for="svc-protocol-select" class="dashboard-label">Protocol</label>
+                <select id="svc-protocol-select" name="svc_protocol" class="form-input" disabled>
+                  <option value="TCP" selected>TCP</option>
+                  <option value="UDP">UDP</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Ingress -->
+        <div class="advance-subcard">
+          <label class="advance-check-header">
+            <input type="checkbox" id="enable-ingress" name="enable_ingress" value="true" onchange="toggleIngressFields(this.checked)" />
+            <span class="advance-subcard-title">🔒 Add Ingress</span>
+            <span class="advance-subcard-desc">public class, letsencrypt TLS, ingress-user={{ .User }}</span>
+          </label>
+          <div id="ingress-fields" class="advance-subcard-body" style="display: none;">
+            <div class="form-field">
+              <label for="ingress-domain-input" class="dashboard-label">Domain</label>
+              <input id="ingress-domain-input" type="text" name="ingress_domain" value="" required
+                     placeholder="e.g. app.deoops.com" class="form-input" disabled />
+              <p class="field-hint">Requires Service enabled (auto-enabled). TLS secret defaults to <code>&lt;domain&gt;.tls</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Binding PV (volumes & volumeMounts) -->
+        <div class="advance-subcard">
+          <div class="advance-vol-header">
+            <div>
+              <span class="advance-subcard-title">💾 Binding PV (Volumes &amp; VolumeMounts)</span>
+              <p class="field-hint">New PVCs use <code>ReadWriteOnce</code> and <code>storageClassName: microk8s-hostpath</code>.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addVolumeRow()">
+              <span>＋</span> Add Volume
+            </button>
+          </div>
+          <div id="create-volumes-container" class="volumes-container"></div>
+        </div>
+
+        <!-- Container & Resource Limits -->
+        <div class="advance-subcard">
+          <div class="advance-vol-header" style="margin-bottom: 0.75rem;">
+            <div>
+              <span class="advance-subcard-title">📦 Container &amp; Resources (Optional)</span>
+            </div>
+          </div>
+          <div class="create-grid create-grid-compact">
+            <div class="form-field">
+              <label for="create-cname-input" class="dashboard-label">Container Name</label>
+              <input id="create-cname-input" type="text" name="cname" value="" placeholder="Defaults to workload name" class="form-input" />
+            </div>
+            <div class="form-field">
+              <label for="create-pull-select" class="dashboard-label">Pull Policy</label>
+              <select id="create-pull-select" name="pull_policy" class="form-input">
+                <option value="" selected>Default</option>
+                <option value="Always">Always</option>
+                <option value="IfNotPresent">IfNotPresent</option>
+                <option value="Never">Never</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="create-cpu-input" class="dashboard-label">CPU Limit</label>
+              <input id="create-cpu-input" type="text" name="cpu_limit" value="" placeholder="e.g. 100m" class="form-input" />
+            </div>
+            <div class="form-field">
+              <label for="create-mem-input" class="dashboard-label">Memory Limit</label>
+              <input id="create-mem-input" type="text" name="mem_limit" value="" placeholder="e.g. 128Mi" class="form-input" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="create-actions">
+        <a id="create-cancel-link" href="/my/{{ if eq .Kind "sts" }}sts{{ else }}deploys{{ end }}?ns={{ .Namespace }}" hx-target="#content" class="btn btn-secondary">Cancel</a>
+        <button type="submit" id="create-submit-btn" class="btn btn-primary">
+          Create {{ if eq .Kind "sts" }}StatefulSet{{ else }}Deployment{{ end }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function updateCreateKindUI(kind) {
+    const submitBtn = document.getElementById('create-submit-btn');
+    const cancelLink = document.getElementById('create-cancel-link');
+    const backLink = document.getElementById('create-back-link');
+    const nsInput = document.getElementById('create-ns-input');
+    const ns = encodeURIComponent((nsInput && nsInput.value.trim()) || 'wu');
+    const route = kind === 'sts' ? 'sts' : 'deploys';
+    if (submitBtn) {
+      submitBtn.textContent = kind === 'sts' ? 'Create StatefulSet' : 'Create Deployment';
+    }
+    if (cancelLink) {
+      cancelLink.setAttribute('href', `/my/${route}?ns=${ns}`);
+    }
+    if (backLink) {
+      backLink.setAttribute('href', `/my/${route}?ns=${ns}`);
+    }
+  }
+
+  function toggleAdvanceOptions(btn) {
+    const panel = document.getElementById('advance-options');
+    const chevron = btn.querySelector('.advance-chevron');
+    if (!panel) return;
+    const isHidden = panel.style.display === 'none';
+    if (isHidden) {
+      panel.style.display = 'flex';
+      panel.classList.add('fade-in');
+      btn.setAttribute('aria-expanded', 'true');
+      btn.classList.add('active');
+      if (chevron) chevron.textContent = '▾';
+    } else {
+      panel.style.display = 'none';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.classList.remove('active');
+      if (chevron) chevron.textContent = '▸';
+    }
+  }
+
+  function setContainerInputsDisabled(container, disabled) {
+    if (!container) return;
+    container.querySelectorAll('input, select').forEach(el => {
+      el.disabled = disabled;
+    });
+  }
+
+  function toggleServiceFields(enabled) {
+    const fields = document.getElementById('service-fields');
+    if (!fields) return;
+    fields.style.display = enabled ? 'block' : 'none';
+    setContainerInputsDisabled(fields, !enabled);
+    if (!enabled) {
+      const ingCheck = document.getElementById('enable-ingress');
+      if (ingCheck && ingCheck.checked) {
+        ingCheck.checked = false;
+        toggleIngressFields(false);
+      }
+    }
+  }
+
+  function toggleIngressFields(enabled) {
+    const fields = document.getElementById('ingress-fields');
+    if (!fields) return;
+    fields.style.display = enabled ? 'block' : 'none';
+    setContainerInputsDisabled(fields, !enabled);
+    if (enabled) {
+      const svcCheck = document.getElementById('enable-service');
+      if (svcCheck && !svcCheck.checked) {
+        svcCheck.checked = true;
+        toggleServiceFields(true);
+      }
+      const domainInput = document.getElementById('ingress-domain-input');
+      const nameInput = document.getElementById('create-name-input');
+      if (domainInput && !domainInput.value && nameInput && nameInput.value.trim()) {
+        domainInput.placeholder = `${nameInput.value.trim()}.deoops.com`;
+      }
+    }
+  }
+
+  function addCreateEnvPair() {
+    const container = document.getElementById('create-env-inputs');
+    if (!container) return;
+    const pair = document.createElement('div');
+    pair.className = 'env-pair env-pair-new';
+    pair.innerHTML = `
+      <input type="text" name="env_key" value="" placeholder="KEY" class="form-input env-key-input" />
+      <span class="env-equals">=</span>
+      <div class="env-val-wrapper">
+        <input type="text" name="env_val" value="" placeholder="value" class="form-input env-val-input" />
+        <button type="button" class="btn-toggle-vis" onclick="toggleCreateEnvVisibility(this)" title="Toggle visibility">👁</button>
+      </div>
+      <button type="button" class="btn-remove-env" onclick="removeCreateRow(this)" title="Remove variable">×</button>
+    `;
+    container.appendChild(pair);
+    pair.querySelector('.env-key-input').focus();
+  }
+
+  function toggleCreateEnvVisibility(btn) {
+    const input = btn.previousElementSibling;
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = '👁';
+    } else {
+      input.type = 'password';
+      btn.textContent = '👁‍🗨';
+    }
+  }
+
+  function addVolumeRow() {
+    const container = document.getElementById('create-volumes-container');
+    if (!container) return;
+    const row = document.createElement('div');
+    row.className = 'volume-pair env-pair-new';
+    row.innerHTML = `
+      <input type="text" name="vol_claim" value="" required placeholder="PVC name (e.g. downloads)" class="form-input vol-claim-input" />
+      <input type="text" name="vol_mount_path" value="" required placeholder="Mount path (e.g. /data)" class="form-input vol-mount-input" />
+      <select name="vol_mode" class="form-input vol-mode-select" onchange="toggleVolumeMode(this)">
+        <option value="new" selected>New PVC</option>
+        <option value="existing">Existing PVC</option>
+      </select>
+      <input type="text" name="vol_size" value="10Gi" required placeholder="10Gi" class="form-input vol-size-input" />
+      <button type="button" class="btn-remove-env" onclick="removeCreateRow(this)" title="Remove volume">×</button>
+    `;
+    container.appendChild(row);
+    row.querySelector('.vol-claim-input').focus();
+  }
+
+  function toggleVolumeMode(selectEl) {
+    const row = selectEl.closest('.volume-pair');
+    if (!row) return;
+    const sizeInput = row.querySelector('.vol-size-input');
+    if (!sizeInput) return;
+    if (selectEl.value === 'existing') {
+      sizeInput.style.display = 'none';
+      sizeInput.required = false;
+    } else {
+      sizeInput.style.display = '';
+      sizeInput.required = true;
+      if (!sizeInput.value) sizeInput.value = '10Gi';
+    }
+  }
+
+  function removeCreateRow(btn) {
+    const row = btn.closest('.env-pair, .volume-pair');
+    if (!row) return;
+    row.classList.add('env-pair-removing');
+    setTimeout(() => row.remove(), 180);
+  }
+</script>
+{{ end }}

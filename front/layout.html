@@ -33,6 +33,7 @@
           {{ if .User }}
             <a href="/my/deploys" class="nav-btn">Deploys</a>
             <a href="/my/sts" class="nav-btn">Statefulsets</a>
+            <a href="/my/create" class="nav-btn nav-btn-create">＋ Create</a>
           {{ end }}
         </nav>
         
@@ -87,10 +88,14 @@
         
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
-        toast.innerHTML = `
-          <span class="toast-icon">${type === 'success' ? '✓' : '✗'}</span>
-          <span class="toast-message">${message}</span>
-        `;
+        const icon = document.createElement('span');
+        icon.className = 'toast-icon';
+        icon.textContent = type === 'success' ? '✓' : '✗';
+        const msg = document.createElement('span');
+        msg.className = 'toast-message';
+        msg.textContent = message;
+        toast.appendChild(icon);
+        toast.appendChild(msg);
         
         container.appendChild(toast);
         
@@ -107,9 +112,30 @@
         }, 3000);
       }
 
+      function extractErrorMessage(xhr) {
+        if (!xhr || !xhr.responseText) return 'Server error';
+        try {
+          const data = JSON.parse(xhr.responseText);
+          if (data && data.error) {
+            if (typeof data.error === 'string') return data.error;
+            if (data.error.detail) return data.error.detail;
+            if (data.error.error) return data.error.error;
+          }
+        } catch (e) {}
+        return xhr.responseText;
+      }
+
       // Hook into HTMX after request to show nice feedback
       document.body.addEventListener('htmx:afterRequest', function(evt) {
         const path = evt.detail.pathInfo.requestPath;
+        if (path.includes('/my/create') && evt.detail.requestConfig && evt.detail.requestConfig.verb === 'post') {
+          if (evt.detail.successful) {
+            showToast('Workload created successfully!', 'success');
+          } else {
+            showToast('Failed to create workload: ' + extractErrorMessage(evt.detail.xhr), 'error');
+          }
+          return;
+        }
         if (path.includes('/my/scale')) {
           const cell = evt.detail.target.closest('.cell-replicas') || evt.detail.elt;
           const input = cell ? cell.querySelector('.replicas-input') : null;
