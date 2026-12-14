@@ -85,7 +85,7 @@ func (m *myHandler) logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *myHandler) deploys(w http.ResponseWriter, r *http.Request) {
-	ns := handler.ReadQuery(r, "ns", k8s.DefaultNamespace)
+	ns := normalizeNamespaceQuery(handler.ReadQuery(r, "ns", k8s.DefaultNamespace))
 	view, err := m.buildWorkloadTable("deploy", ns)
 	if err != nil {
 		handler.ServerErr(w, err)
@@ -95,7 +95,7 @@ func (m *myHandler) deploys(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *myHandler) sts(w http.ResponseWriter, r *http.Request) {
-	ns := handler.ReadQuery(r, "ns", k8s.DefaultNamespace)
+	ns := normalizeNamespaceQuery(handler.ReadQuery(r, "ns", k8s.DefaultNamespace))
 	view, err := m.buildWorkloadTable("sts", ns)
 	if err != nil {
 		handler.ServerErr(w, err)
@@ -105,10 +105,12 @@ func (m *myHandler) sts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *myHandler) buildWorkloadTable(kind, ns string) (*front.TableView, error) {
+	ns = normalizeNamespaceQuery(ns)
 	label := fmt.Sprintf("image-user=%s", m.user)
 	view := &front.TableView{
 		Namespace: ns,
 		Kind:      kind,
+		User:      m.user,
 	}
 	switch kind {
 	case "deploy":
@@ -135,7 +137,41 @@ func (m *myHandler) buildWorkloadTable(kind, ns string) (*front.TableView, error
 	return view, nil
 }
 
+func normalizeNamespaceQuery(ns string) string {
+	ns = strings.TrimSpace(ns)
+	if ns == "" {
+		return k8s.DefaultNamespace
+	}
+	if strings.EqualFold(ns, "all") {
+		return "all"
+	}
+	if !strings.Contains(ns, ",") {
+		return ns
+	}
+	seen := make(map[string]struct{})
+	var parts []string
+	for _, p := range strings.Split(ns, ",") {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		if strings.EqualFold(p, "all") {
+			return "all"
+		}
+		if _, ok := seen[p]; ok {
+			continue
+		}
+		seen[p] = struct{}{}
+		parts = append(parts, p)
+	}
+	if len(parts) == 0 {
+		return k8s.DefaultNamespace
+	}
+	return strings.Join(parts, ",")
+}
+
 func listForNamespaces[T any](ns string, fetch func(string) ([]T, error)) ([]T, error) {
+	ns = normalizeNamespaceQuery(ns)
 	if ns == "all" || ns == "" {
 		return fetch("")
 	}

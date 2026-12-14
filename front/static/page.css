@@ -678,9 +678,20 @@ body {
 }
 
 .table-card-header {
-  padding: 0.8rem 1.2rem;
+  padding: 0.85rem 1.2rem;
   background: rgba(0, 0, 0, 0.2);
   border-bottom: 1px solid var(--border-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.table-card-header-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 .table-card-subtitle {
@@ -691,6 +702,111 @@ body {
 .table-card-subtitle strong {
   color: var(--text-primary);
   font-family: monospace;
+}
+
+.table-count-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-dim);
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+}
+
+.ns-jump-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.ns-jump-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.24);
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ns-jump-pill:hover {
+  background: rgba(99, 102, 241, 0.22);
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.ns-jump-count {
+  font-family: var(--font-family);
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+}
+
+.ns-group-row {
+  background: rgba(99, 102, 241, 0.06) !important;
+}
+
+.ns-group-row:hover {
+  background: rgba(99, 102, 241, 0.09) !important;
+}
+
+.cell-ns-group {
+  padding: 0.65rem 1.2rem !important;
+  border-top: 1px solid rgba(99, 102, 241, 0.18);
+  border-bottom: 1px solid rgba(99, 102, 241, 0.18) !important;
+}
+
+.ns-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.ns-group-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ns-badge {
+  background-color: rgba(99, 102, 241, 0.14);
+  border: 1px solid rgba(99, 102, 241, 0.32);
+  color: #c7d2fe;
+  font-family: monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+}
+
+.ns-group-count {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.ns-group-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.btn-xs {
+  padding: 0.22rem 0.55rem;
+  font-size: 0.74rem;
+  border-radius: 6px;
+  text-decoration: none;
 }
 
 .cell-name {
@@ -791,6 +907,18 @@ body {
 .no-data-text {
   font-size: 0.95rem;
   font-weight: 500;
+}
+
+.no-data-hint {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.no-data-hint code {
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.1);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
 }
 
 /* Footer layout */

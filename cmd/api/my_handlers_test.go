@@ -10,6 +10,9 @@ import (
 
 	"github.com/datewu/gtea"
 	"github.com/datewu/set-img/internal/k8s"
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
 )
 
@@ -203,6 +206,162 @@ func TestCreateWorkloadHandler(t *testing.T) {
 		}
 		if loc := w.Header().Get("Location"); loc != "/my/sts?ns=wu" {
 			t.Errorf("Location = %q, want /my/sts?ns=wu", loc)
+		}
+	})
+}
+
+func TestDeploysAndStsByNamespaces(t *testing.T) {
+	replicas := int32(1)
+	fc := fake.NewClientset(
+		&appsv1.Deployment{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "redis-cache",
+				Namespace: "db",
+				Labels:    map[string]string{"image-user": "datewu"},
+			},
+			Spec: appsv1.DeploymentSpec{
+				Replicas: &replicas,
+				Template: corev1.PodTemplateSpec{
+					Spec: corev1.PodSpec{
+						Containers: []corev1.Container{{Name: "redis", Image: "redis:7-alpine"}},
+					},
+				},
+			},
+		},
+		&appsv1.Deployment{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "web-api",
+				Namespace: "wu",
+				Labels:    map[string]string{"image-user": "datewu"},
+			},
+			Spec: appsv1.DeploymentSpec{
+				Replicas: &replicas,
+				Template: corev1.PodTemplateSpec{
+					Spec: corev1.PodSpec{
+						Containers: []corev1.Container{{Name: "web", Image: "ghcr.io/datewu/web:v1.0.0"}},
+					},
+				},
+			},
+		},
+		&appsv1.StatefulSet{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "pg-primary",
+				Namespace: "db",
+				Labels:    map[string]string{"image-user": "datewu"},
+			},
+			Spec: appsv1.StatefulSetSpec{
+				Replicas: &replicas,
+				Template: corev1.PodTemplateSpec{
+					Spec: corev1.PodSpec{
+						Containers: []corev1.Container{{Name: "postgres", Image: "postgres:16"}},
+					},
+				},
+			},
+		},
+		&appsv1.StatefulSet{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "wu-store",
+				Namespace: "wu",
+				Labels:    map[string]string{"image-user": "datewu"},
+			},
+			Spec: appsv1.StatefulSetSpec{
+				Replicas: &replicas,
+				Template: corev1.PodTemplateSpec{
+					Spec: corev1.PodSpec{
+						Containers: []corev1.Container{{Name: "store", Image: "busybox:latest"}},
+					},
+				},
+			},
+		},
+	)
+	k8s.SetClient(fc)
+	t.Cleanup(func() { k8s.SetClient(nil) })
+
+	cfg := gtea.DefaultConfig()
+	app := gtea.NewApp(context.Background(), cfg)
+	routerHandler := New(app)
+
+	t.Run("query deploys under db namespace returns redis-cache", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/my/deploys?ns=db", nil)
+		req.Header.Set("HX-Request", "true")
+		w := httptest.NewRecorder()
+		routerHandler.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body=%s)", w.Code, w.Body.String())
+		}
+		body := w.Body.String()
+		if !strings.Contains(body, "redis-cache") {
+			t.Errorf("expected redis-cache in db namespace response")
+		}
+		if strings.Contains(body, "web-api") {
+			t.Errorf("did not expect wu deployment web-api when querying db namespace")
+		}
+		if !strings.Contains(body, `hx-get="/my/deploys?ns=all"`) {
+			t.Errorf("expected deploys table to link to /my/deploys?ns=all")
+		}
+	})
+
+	t.Run("query deploys with ns=all groups deployments across namespaces", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/my/deploys?ns=all", nil)
+		req.Header.Set("HX-Request", "true")
+		w := httptest.NewRecorder()
+		routerHandler.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", w.Code)
+		}
+		body := w.Body.String()
+		for _, want := range []string{
+			`data-ns="db"`,
+			`data-ns="wu"`,
+			"redis-cache",
+			"web-api",
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("expected ns=all deploys response to contain %q", want)
+			}
+		}
+	})
+
+	t.Run("query deploys with whitespace comma list normalizes namespaces", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/my/deploys?ns="+url.QueryEscape(" db , wu , db "), nil)
+		req.Header.Set("HX-Request", "true")
+		w := httptest.NewRecorder()
+		routerHandler.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", w.Code)
+		}
+		body := w.Body.String()
+		if strings.Count(body, `id="row-redis-cache-db"`) != 1 {
+			t.Errorf("expected deduplicated redis-cache row, got count=%d", strings.Count(body, `id="row-redis-cache-db"`))
+		}
+		if !strings.Contains(body, "web-api") {
+			t.Errorf("expected web-api in multi-namespace response")
+		}
+	})
+
+	t.Run("query sts with ns=all groups statefulsets across namespaces", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/my/sts?ns=all", nil)
+		req.Header.Set("HX-Request", "true")
+		w := httptest.NewRecorder()
+		routerHandler.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", w.Code)
+		}
+		body := w.Body.String()
+		for _, want := range []string{
+			`hx-get="/my/sts?ns=all"`,
+			`data-ns="db"`,
+			`data-ns="wu"`,
+			"pg-primary",
+			"wu-store",
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("expected ns=all sts response to contain %q", want)
+			}
 		}
 	})
 }

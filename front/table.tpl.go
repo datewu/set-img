@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"io"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -34,7 +35,14 @@ type TableView struct {
 	Description string
 	Namespace   string
 	Kind        string
+	User        string
 	Data        []Resource
+}
+
+// NamespaceGroup groups resources belonging to the same Kubernetes namespace.
+type NamespaceGroup struct {
+	Namespace string
+	Items     []Resource
 }
 
 // AddDeploys ...
@@ -121,10 +129,14 @@ func (r *Resource) formatAge(t time.Time) {
 }
 
 func newDeployResource(d *apps.Deployment) *Resource {
+	replicas := 0
+	if d.Spec.Replicas != nil {
+		replicas = int(*d.Spec.Replicas)
+	}
 	res := &Resource{
 		Name:      d.Name,
 		Namespace: d.Namespace,
-		Replicas:  int(*d.Spec.Replicas),
+		Replicas:  replicas,
 	}
 	res.formatAge(d.ObjectMeta.GetCreationTimestamp().Time)
 	containes := d.Spec.Template.Spec.Containers
@@ -139,11 +151,16 @@ func newDeployResource(d *apps.Deployment) *Resource {
 	res.Containers = cs
 	return res
 }
+
 func newStsResource(s *apps.StatefulSet) *Resource {
+	replicas := 0
+	if s.Spec.Replicas != nil {
+		replicas = int(*s.Spec.Replicas)
+	}
 	res := &Resource{
 		Name:      s.Name,
 		Namespace: s.Namespace,
-		Replicas:  int(*s.Spec.Replicas),
+		Replicas:  replicas,
 	}
 	res.formatAge(s.ObjectMeta.GetCreationTimestamp().Time)
 	containes := s.Spec.Template.Spec.Containers
@@ -169,18 +186,112 @@ func (t TableView) FullPageRender(w io.Writer, l LayoutView) error {
 	return l.render(w, tableTplWithLayout)
 }
 
+// RouteKind returns the URL path segment for this workload kind ("deploys" or "sts").
+func (t TableView) RouteKind() string {
+	if t.Kind == "sts" {
+		return "sts"
+	}
+	return "deploys"
+}
+
+// TotalCount returns the total number of workloads across all groups.
+func (t TableView) TotalCount() int {
+	return len(t.Data)
+}
+
+// IsMultiNamespace reports whether the current view spans "all" or multiple namespaces.
+func (t TableView) IsMultiNamespace() bool {
+	ns := strings.TrimSpace(t.Namespace)
+	if ns == "" || strings.EqualFold(ns, "all") || strings.Contains(ns, ",") {
+		return true
+	}
+	return len(t.NamespaceGroups()) > 1
+}
+
+// NamespaceGroups groups resources by Kubernetes namespace in deterministic order.
+func (t TableView) NamespaceGroups() []NamespaceGroup {
+	if len(t.Data) == 0 {
+		return nil
+	}
+	byNs := make(map[string][]Resource)
+	for _, item := range t.Data {
+		ns := item.Namespace
+		if ns == "" {
+			ns = "default"
+		}
+		byNs[ns] = append(byNs[ns], item)
+	}
+	for ns, items := range byNs {
+		sort.Slice(items, func(i, j int) bool {
+			return items[i].Name < items[j].Name
+		})
+		byNs[ns] = items
+	}
+
+	var orderedNs []string
+	added := make(map[string]struct{})
+	rawNs := strings.TrimSpace(t.Namespace)
+	if strings.Contains(rawNs, ",") && !strings.EqualFold(rawNs, "all") {
+		for _, p := range strings.Split(rawNs, ",") {
+			p = strings.TrimSpace(p)
+			if p == "" {
+				continue
+			}
+			if _, ok := byNs[p]; !ok {
+				continue
+			}
+			if _, ok := added[p]; ok {
+				continue
+			}
+			added[p] = struct{}{}
+			orderedNs = append(orderedNs, p)
+		}
+	}
+
+	var remaining []string
+	for ns := range byNs {
+		if _, ok := added[ns]; !ok {
+			remaining = append(remaining, ns)
+		}
+	}
+	sort.Strings(remaining)
+	orderedNs = append(orderedNs, remaining...)
+
+	groups := make([]NamespaceGroup, 0, len(orderedNs))
+	for _, ns := range orderedNs {
+		groups = append(groups, NamespaceGroup{
+			Namespace: ns,
+			Items:     byNs[ns],
+		})
+	}
+	return groups
+}
+
 // ActiveNamespaces parses comma-separated namespaces for rendering tags
 func (t TableView) ActiveNamespaces() []string {
-	if t.Namespace == "all" || t.Namespace == "" {
+	ns := strings.TrimSpace(t.Namespace)
+	if strings.EqualFold(ns, "all") || ns == "" {
 		return []string{"all"}
 	}
 	var res []string
-	parts := strings.Split(t.Namespace, ",")
+	seen := make(map[string]struct{})
+	parts := strings.Split(ns, ",")
 	for _, p := range parts {
 		p = strings.TrimSpace(p)
-		if p != "" {
-			res = append(res, p)
+		if p == "" {
+			continue
 		}
+		if strings.EqualFold(p, "all") {
+			return []string{"all"}
+		}
+		if _, ok := seen[p]; ok {
+			continue
+		}
+		seen[p] = struct{}{}
+		res = append(res, p)
+	}
+	if len(res) == 0 {
+		return []string{"all"}
 	}
 	return res
 }
@@ -188,13 +299,13 @@ func (t TableView) ActiveNamespaces() []string {
 // CreateNamespace returns a concrete namespace suitable for pre-filling the create form.
 func (t TableView) CreateNamespace() string {
 	ns := strings.TrimSpace(t.Namespace)
-	if ns == "" || ns == "all" {
+	if ns == "" || strings.EqualFold(ns, "all") {
 		return "wu"
 	}
 	if strings.Contains(ns, ",") {
 		for _, p := range strings.Split(ns, ",") {
 			p = strings.TrimSpace(p)
-			if p != "" && p != "all" {
+			if p != "" && !strings.EqualFold(p, "all") {
 				return p
 			}
 		}

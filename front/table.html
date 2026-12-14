@@ -17,15 +17,15 @@
       <div class="ns-presets">
         <span class="dashboard-label">Quick Presets:</span>
         <div class="preset-buttons">
-          <button class="btn btn-preset {{ if eq .Namespace "all" }}active{{ end }}" hx-get="/my/{{ .Kind }}?ns=all" hx-target="#content">All</button>
-          <button class="btn btn-preset {{ if eq .Namespace "default" }}active{{ end }}" hx-get="/my/{{ .Kind }}?ns=default" hx-target="#content">default</button>
-          <button class="btn btn-preset {{ if eq .Namespace "wu" }}active{{ end }}" hx-get="/my/{{ .Kind }}?ns=wu" hx-target="#content">wu</button>
+          <button type="button" class="btn btn-preset {{ if eq .Namespace "all" }}active{{ end }}" hx-get="/my/{{ .RouteKind }}?ns=all" hx-target="#content" hx-push-url="true">All</button>
+          <button type="button" class="btn btn-preset {{ if eq .Namespace "default" }}active{{ end }}" hx-get="/my/{{ .RouteKind }}?ns=default" hx-target="#content" hx-push-url="true">default</button>
+          <button type="button" class="btn btn-preset {{ if eq .Namespace "wu" }}active{{ end }}" hx-get="/my/{{ .RouteKind }}?ns=wu" hx-target="#content" hx-push-url="true">wu</button>
         </div>
       </div>
 
       <div class="ns-custom">
-        <form hx-get="/my/{{ .Kind }}" hx-target="#content" class="ns-form">
-          <input type="text" name="ns" value="{{ .Namespace }}" placeholder="Enter namespaces (e.g. default,wu)" class="form-input ns-input" required />
+        <form hx-get="/my/{{ .RouteKind }}" hx-target="#content" hx-push-url="true" class="ns-form">
+          <input type="text" name="ns" value="{{ .Namespace }}" placeholder="Enter namespaces (e.g. db,default,wu)" class="form-input ns-input" required />
           <button type="submit" class="btn btn-primary">Query</button>
         </form>
       </div>
@@ -50,9 +50,39 @@
   </div>
 
   <!-- Resource Table Card -->
+  {{ $groups := .NamespaceGroups }}
+  {{ $kind := .Kind }}
+  {{ $routeKind := .RouteKind }}
+  {{ $showGroups := .IsMultiNamespace }}
   <div class="table-card">
     <div class="table-card-header">
-      <span class="table-card-subtitle">Namespace: <strong>{{ .Namespace }}</strong></span>
+      <div class="table-card-header-main">
+        <span class="table-card-subtitle">
+          {{ if eq .Namespace "all" }}
+            Scope: <strong>All Namespaces</strong>
+          {{ else if $showGroups }}
+            Namespaces: <strong>{{ .Namespace }}</strong>
+          {{ else }}
+            Namespace: <strong>{{ .Namespace }}</strong>
+          {{ end }}
+        </span>
+        <span class="table-count-badge">
+          {{ .TotalCount }} {{ if eq $kind "deploy" }}deploy{{ else }}sts{{ end }}{{ if ne .TotalCount 1 }}s{{ end }}
+          {{ if gt (len $groups) 1 }} · {{ len $groups }} namespaces{{ end }}
+        </span>
+      </div>
+      {{ if and $showGroups (gt (len $groups) 0) }}
+      <div class="ns-jump-bar">
+        {{ range $groups }}
+          <button type="button" class="ns-jump-pill"
+                  hx-get="/my/{{ $routeKind }}?ns={{ .Namespace }}" hx-target="#content" hx-push-url="true"
+                  title="Filter to {{ .Namespace }} namespace">
+            <span>{{ .Namespace }}</span>
+            <span class="ns-jump-count">{{ len .Items }}</span>
+          </button>
+        {{ end }}
+      </div>
+      {{ end }}
     </div>
     <table class="dashboard-table">
       <thead>
@@ -66,16 +96,36 @@
         </tr>
       </thead>
       <tbody>
-        {{ $ns := .Namespace }}
-        {{ $kind := .Kind }}
-        {{ range .Data }}
+        {{ range $groups }}
+          {{ if $showGroups }}
+            <tr class="ns-group-row" data-ns="{{ .Namespace }}">
+              <td colspan="6" class="cell-ns-group">
+                <div class="ns-group-header">
+                  <div class="ns-group-title">
+                    <span class="ns-badge">{{ .Namespace }}</span>
+                    <span class="ns-group-count">{{ len .Items }} {{ if eq $kind "deploy" }}deployment{{ else }}statefulset{{ end }}{{ if ne (len .Items) 1 }}s{{ end }}</span>
+                  </div>
+                  <div class="ns-group-actions">
+                    <button type="button" class="btn btn-secondary btn-xs"
+                            hx-get="/my/{{ $routeKind }}?ns={{ .Namespace }}" hx-target="#content" hx-push-url="true">
+                      Filter
+                    </button>
+                    <a href="/my/create?kind={{ $kind }}&ns={{ .Namespace }}" hx-target="#content" class="btn btn-secondary btn-xs">
+                      ＋ New
+                    </a>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          {{ end }}
+          {{ range .Items }}
           {{ $resourceId := printf "row-%s-%s" .Name .Namespace }}
           {{ $rowspan := len .Containers }}
           {{ $name := .Name }}
           {{ $resNs := .Namespace }}
           
           <!-- Main row (for the first container) -->
-          <tr id="{{ $resourceId }}" class="resource-row-main">
+          <tr id="{{ $resourceId }}" class="resource-row-main" data-ns="{{ $resNs }}">
             <td rowspan="{{ $rowspan }}" class="cell-name">{{ .Name }}</td>
             <td rowspan="{{ $rowspan }}" class="cell-replicas"
                 hx-put="/my/scale" hx-trigger="change" hx-include="this" hx-swap="none">
@@ -272,17 +322,29 @@
               </td>
             </tr>
           {{ end }}
+          {{ end }}
 
         {{ else }}
           <tr class="no-data-row">
             <td colspan="6" class="cell-no-data">
               <div class="no-data-container">
                 <span class="no-data-icon">📦</span>
-                <p class="no-data-text">No resources found matching the criteria.</p>
+                <p class="no-data-text">No {{ if eq .Kind "deploy" }}deployments{{ else }}statefulsets{{ end }} found{{ if ne .Namespace "all" }} in namespace <strong>{{ .Namespace }}</strong>{{ end }}.</p>
+                {{ if .User }}
+                <p class="no-data-hint">Only resources labeled <code>image-user={{ .User }}</code> are shown.</p>
+                {{ end }}
               </div>
             </td>
           </tr>
         {{ end }}
+        <tr id="search-no-data-row" class="no-data-row" style="display: none;">
+          <td colspan="6" class="cell-no-data">
+            <div class="no-data-container">
+              <span class="no-data-icon">🔍</span>
+              <p class="no-data-text">No resources match your search filter.</p>
+            </div>
+          </td>
+        </tr>
       </tbody>
     </table>
   </div>
@@ -337,15 +399,17 @@
   function filterTableRows(query) {
     query = query.toLowerCase().trim();
     const mainRows = document.querySelectorAll("tr.resource-row-main");
-    
+    let visibleCount = 0;
+
     mainRows.forEach(row => {
       const name = row.querySelector(".cell-name")?.innerText.toLowerCase() || "";
+      const ns = (row.dataset.ns || "").toLowerCase();
       const replicas = row.querySelector(".cell-replicas .replicas-input")?.value.toLowerCase() || "";
       const age = row.querySelector(".cell-age")?.innerText.toLowerCase() || "";
-      
+
       const resourceId = row.id;
       const subRows = document.querySelectorAll(`tr.resource-row-sub[data-resource="${resourceId}"]`);
-      
+
       let containerText = "";
       row.querySelectorAll(".cell-container, .image-text-input").forEach(el => {
         if (el.tagName === 'INPUT') {
@@ -354,7 +418,7 @@
           containerText += " " + el.innerText.toLowerCase();
         }
       });
-      
+
       subRows.forEach(sr => {
         sr.querySelectorAll(".cell-container, .image-text-input").forEach(el => {
           if (el.tagName === 'INPUT') {
@@ -364,20 +428,39 @@
           }
         });
       });
-      
-      const fullText = `${name} ${replicas} ${age} ${containerText}`;
+
+      const fullText = `${name} ${ns} ${replicas} ${age} ${containerText}`;
       const matches = fullText.includes(query);
-      
+      if (matches) visibleCount++;
+
       row.style.display = matches ? "" : "none";
       subRows.forEach(sr => {
         sr.style.display = matches ? "" : "none";
       });
-      
-      const envRows = document.querySelectorAll(`tr.env-row[id^="env-${resourceId}-"]`);
-      envRows.forEach(er => {
-        er.style.display = "none";
-      });
+
+      if (!matches) {
+        document.querySelectorAll(`tr.env-row[id^="env-${resourceId}-"]`).forEach(er => {
+          er.style.display = "none";
+        });
+        document.querySelectorAll(`tr.log-row[id^="log-${resourceId}-"]`).forEach(lr => {
+          stopLogStream(lr.id);
+          lr.style.display = "none";
+        });
+      }
     });
+
+    document.querySelectorAll("tr.ns-group-row").forEach(groupRow => {
+      const groupNs = groupRow.dataset.ns;
+      const hasVisible = Array.from(mainRows).some(
+        r => r.dataset.ns === groupNs && r.style.display !== "none"
+      );
+      groupRow.style.display = hasVisible ? "" : "none";
+    });
+
+    const searchEmpty = document.getElementById("search-no-data-row");
+    if (searchEmpty) {
+      searchEmpty.style.display = mainRows.length > 0 && visibleCount === 0 ? "table-row" : "none";
+    }
   }
   // Track active EventSource connections per log row
   const activeLogStreams = {};
