@@ -33,7 +33,7 @@ by labels:
 | Label | Used for |
 | --- | --- |
 | `image-user=<github login>` | Deployments/StatefulSets visible in the UI; scale, image and env updates also require it |
-| `ingress-user=<github login>` | Ingresses offered in the CDN refresh selector |
+| `ingress-user=<github login>` | Ingresses offered in the CDN refresh selector; added by the create form only when **Managed CDN** is checked |
 
 Workloads created from the dashboard are labelled automatically. Workloads
 created elsewhere must carry `image-user=<login>` to appear. Namespaces are

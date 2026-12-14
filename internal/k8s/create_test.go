@@ -105,8 +105,9 @@ func TestCreateAdvancedStatefulSetWithServiceIngressAndVolumes(t *testing.T) {
 			Protocol:      "TCP",
 		},
 		Ingress: IngressSpec{
-			Enabled: true,
-			Domain:  "dl.deoops.com",
+			Enabled:    true,
+			Domain:     "dl.deoops.com",
+			ManagedCDN: true,
 		},
 		Volumes: []VolumeMountSpec{
 			{
@@ -200,6 +201,41 @@ func TestCreateAdvancedStatefulSetWithServiceIngressAndVolumes(t *testing.T) {
 	}
 	if ing.Spec.Rules[0].Host != "dl.deoops.com" {
 		t.Errorf("ingress host = %q, want dl.deoops.com", ing.Spec.Rules[0].Host)
+	}
+}
+
+func TestCreateIngressWithoutManagedCDN(t *testing.T) {
+	fc := withFakeClient(t)
+
+	spec := &CreateWorkloadSpec{
+		Kind:     "deploy",
+		Name:     "blog",
+		Image:    "nginx:latest",
+		Replicas: 1,
+		Owner:    "datewu",
+		Service: ServiceSpec{
+			Enabled:       true,
+			ContainerPort: 8080,
+		},
+		Ingress: IngressSpec{
+			Enabled: true,
+			Domain:  "blog.deoops.com",
+		},
+	}
+
+	if err := spec.Create(context.Background()); err != nil {
+		t.Fatalf("Create returned error: %v", err)
+	}
+
+	ing, err := fc.NetworkingV1().Ingresses("wu").Get(context.Background(), "blog", metav1.GetOptions{})
+	if err != nil {
+		t.Fatalf("expected ingress blog: %v", err)
+	}
+	if _, ok := ing.Labels["ingress-user"]; ok {
+		t.Errorf("ingress-user label = %q, want absent without Managed CDN", ing.Labels["ingress-user"])
+	}
+	if ing.Labels["app"] != "blog" {
+		t.Errorf("app label = %q, want blog", ing.Labels["app"])
 	}
 }
 

@@ -33,6 +33,23 @@
     </div>
   </div>
 
+  <div id="curl-details" class="curl-details-card" style="display: none;">
+    <div class="code-header">
+      <span class="code-lang">bash</span>
+      <button class="btn-copy-code" onclick="copyCurlSnippet(this)">Copy Snippet</button>
+    </div>
+    <pre class="code-block"><code id="curl-snippet">curl -X POST https://set-img.deoops.com/api/v1/auth/setimg \
+  -H 'Authorization: Bearer $TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "namespace": "CHANGE-ME",
+    "kind": "deploy", 
+    "name": "CHANGE-ME",
+    "container_name": "CHANGE-ME",
+    "img": "registry.com/repo/image:tag"
+  }'</code></pre>
+  </div>
+
   {{ if .User }}
   <div class="api-card">
     <div class="api-card-header">
@@ -92,23 +109,6 @@
     </div>
   </div>
   {{ end }}
-
-  <div id="curl-details" class="curl-details-card" style="display: none;">
-    <div class="code-header">
-      <span class="code-lang">bash</span>
-      <button class="btn-copy-code" onclick="copyCurlSnippet(this)">Copy Snippet</button>
-    </div>
-    <pre class="code-block"><code id="curl-snippet">curl -X POST https://set-img.deoops.com/api/v1/auth/setimg \
-  -H 'Authorization: Bearer $TOKEN' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "namespace": "CHANGE-ME",
-    "kind": "deploy", 
-    "name": "CHANGE-ME",
-    "container_name": "CHANGE-ME",
-    "img": "registry.com/repo/image:tag"
-  }'</code></pre>
-  </div>
 </div>
 
 <script>

@@ -26,7 +26,9 @@ func TestCreateViewRender(t *testing.T) {
 		`id="toggle-advance-btn"`,
 		`name="enable_service"`,
 		`name="enable_ingress"`,
+		`name="ingress_managed_cdn"`,
 		`addVolumeRow()`,
+		`oninput="inheritCreateName(this.value)"`,
 	} {
 		if !strings.Contains(rendered, want) {
 			t.Errorf("rendered create view missing %q", want)

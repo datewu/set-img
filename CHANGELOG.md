@@ -15,9 +15,20 @@ the date the change landed (`## YYYY-MM-DD`), not a release version.
   `cmd/api/my_handlers_test.go`.
 - Migration record `documents/refinements/2026-12-14-htmx4-upgrade.md`.
 - UI refinement record `documents/refinements/2026-12-14-ui-refinement.md`.
+- Create-form name inheritance record
+  `documents/refinements/2026-12-14-create-name-inheritance.md`.
+- Managed CDN opt-in record
+  `documents/refinements/2026-12-14-managed-cdn-label.md`.
 
 ### Changed
 
+- Create form: the advanced Service name, Ingress domain and container name
+  now inherit the workload Name as it is typed (`<name>.deoops.com` for the
+  domain) until each field is edited by hand.
+- Create form: Ingresses are no longer labelled `ingress-user` by default.
+  The new **Managed CDN** option in the Ingress section (unchecked by
+  default) adds the label that lists the domain in the landing page's
+  Update CDN selector.
 - Refined the dashboard UI so the create form, workload table and CDN form
   match the existing dark theme: sectioned create form with descriptive
   workload-type cards, icon-led advanced options, boxed env/volume rows,
@@ -40,6 +51,9 @@ the date the change landed (`## YYYY-MM-DD`), not a release version.
 
 ### Fixed
 
+- Landing page: the curl details now expand directly under the Webhook
+  Endpoint card and push the Update CDN card down, instead of opening below
+  the CDN card.
 - Restored the spacing between advanced-option subcard headers and their
   fields on the create form.
 - Escaped the hyphen in the DNS-label `pattern` attributes; Chrome's `v`-flag

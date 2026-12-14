@@ -77,29 +77,30 @@ func TestCreateFormRender(t *testing.T) {
 
 func TestParseCreateWorkloadForm(t *testing.T) {
 	form := url.Values{
-		"ns":                 {"wu"},
-		"kind":               {"deploy"},
-		"name":               {"zhongzi"},
-		"image":              {"ghcr.io/datewu/zhongzi:v0.8.0"},
-		"replicas":           {"2"},
-		"env_key":            {"DATABASE_URL", ""},
-		"env_val":            {"postgres://db/app", "ignored"},
-		"enable_service":     {"true"},
-		"svc_name":           {"torrent-dl"},
-		"svc_container_port": {"8080"},
-		"svc_port":           {"80"},
-		"svc_port_name":      {"api"},
-		"svc_protocol":       {"TCP"},
-		"enable_ingress":     {"true"},
-		"ingress_domain":     {"dl.deoops.com"},
-		"vol_claim":          {"downloads", "shared"},
-		"vol_mount_path":     {"/data", "/cache"},
-		"vol_mode":           {"new", "existing"},
-		"vol_size":           {"50Gi", "10Gi"},
-		"cname":              {"torrent"},
-		"pull_policy":        {"Always"},
-		"cpu_limit":          {"800m"},
-		"mem_limit":          {"1Gi"},
+		"ns":                  {"wu"},
+		"kind":                {"deploy"},
+		"name":                {"zhongzi"},
+		"image":               {"ghcr.io/datewu/zhongzi:v0.8.0"},
+		"replicas":            {"2"},
+		"env_key":             {"DATABASE_URL", ""},
+		"env_val":             {"postgres://db/app", "ignored"},
+		"enable_service":      {"true"},
+		"svc_name":            {"torrent-dl"},
+		"svc_container_port":  {"8080"},
+		"svc_port":            {"80"},
+		"svc_port_name":       {"api"},
+		"svc_protocol":        {"TCP"},
+		"enable_ingress":      {"true"},
+		"ingress_domain":      {"dl.deoops.com"},
+		"ingress_managed_cdn": {"true"},
+		"vol_claim":           {"downloads", "shared"},
+		"vol_mount_path":      {"/data", "/cache"},
+		"vol_mode":            {"new", "existing"},
+		"vol_size":            {"50Gi", "10Gi"},
+		"cname":               {"torrent"},
+		"pull_policy":         {"Always"},
+		"cpu_limit":           {"800m"},
+		"mem_limit":           {"1Gi"},
 	}
 	req := httptest.NewRequest(http.MethodPost, "/my/create", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -117,7 +118,7 @@ func TestParseCreateWorkloadForm(t *testing.T) {
 	if !spec.Service.Enabled || spec.Service.ContainerPort != 8080 || spec.Service.Name != "torrent-dl" {
 		t.Errorf("unexpected service spec: %+v", spec.Service)
 	}
-	if !spec.Ingress.Enabled || spec.Ingress.Domain != "dl.deoops.com" {
+	if !spec.Ingress.Enabled || spec.Ingress.Domain != "dl.deoops.com" || !spec.Ingress.ManagedCDN {
 		t.Errorf("unexpected ingress spec: %+v", spec.Ingress)
 	}
 	if len(spec.Volumes) != 2 || spec.Volumes[0].Existing || !spec.Volumes[1].Existing {

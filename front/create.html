@@ -66,7 +66,7 @@
             <input id="create-name-input" type="text" name="name" value="" required placeholder="e.g. my-app"
                    pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?"
                    title="Lowercase DNS label (a-z, 0-9, -)"
-                   class="form-input" />
+                   class="form-input" oninput="inheritCreateName(this.value)" />
           </div>
 
           <div class="form-field">
@@ -147,7 +147,7 @@
               <div class="form-field">
                 <label for="svc-name-input" class="dashboard-label">Service name</label>
                 <input id="svc-name-input" type="text" name="svc_name" value="" placeholder="Defaults to name"
-                       class="form-input" disabled />
+                       class="form-input" disabled oninput="markCreateAutoFillManual(this)" />
               </div>
               <div class="form-field">
                 <label for="svc-cport-input" class="dashboard-label">Container port</label>
@@ -187,16 +187,24 @@
             </span>
             <span class="subcard-text">
               <span class="advance-subcard-title">Add Ingress</span>
-              <span class="advance-subcard-desc">public class, letsencrypt TLS, ingress-user={{ .User }}</span>
+              <span class="advance-subcard-desc">public class, letsencrypt TLS, optional Managed CDN label</span>
             </span>
           </label>
           <div id="ingress-fields" class="advance-subcard-body" style="display: none;">
             <div class="form-field">
               <label for="ingress-domain-input" class="dashboard-label">Domain</label>
               <input id="ingress-domain-input" type="text" name="ingress_domain" value="" required
-                     placeholder="e.g. app.deoops.com" class="form-input" disabled />
+                     placeholder="e.g. app.deoops.com" class="form-input" disabled
+                     oninput="markCreateAutoFillManual(this)" />
               <p class="field-hint">Requires Service enabled (auto-enabled). TLS secret defaults to <code>&lt;domain&gt;.tls</code>.</p>
             </div>
+            <label class="check-field" for="ingress-managed-cdn">
+              <input type="checkbox" id="ingress-managed-cdn" name="ingress_managed_cdn" value="true" class="advance-checkbox" disabled />
+              <span class="check-field-text">
+                <span class="check-field-title">Managed CDN</span>
+                <span class="field-hint">Adds the <code>ingress-user={{ .User }}</code> label, which lists this domain in the landing page's Update CDN selector.</span>
+              </span>
+            </label>
           </div>
         </div>
 
@@ -239,7 +247,8 @@
           <div class="create-grid create-grid-compact">
             <div class="form-field">
               <label for="create-cname-input" class="dashboard-label">Container name</label>
-              <input id="create-cname-input" type="text" name="cname" value="" placeholder="Defaults to name" class="form-input" />
+              <input id="create-cname-input" type="text" name="cname" value="" placeholder="Defaults to name"
+                     class="form-input" oninput="markCreateAutoFillManual(this)" />
             </div>
             <div class="form-field">
               <label for="create-pull-select" class="dashboard-label">Pull policy</label>
@@ -310,6 +319,24 @@
     }
   }
 
+  // Advanced options inherit the workload name until the user edits them.
+  function inheritCreateName(rawName) {
+    const name = (rawName || '').trim();
+    applyCreateAutoFill('svc-name-input', name);
+    applyCreateAutoFill('create-cname-input', name);
+    applyCreateAutoFill('ingress-domain-input', name ? `${name}.deoops.com` : '');
+  }
+
+  function applyCreateAutoFill(id, value) {
+    const input = document.getElementById(id);
+    if (!input || input.dataset.autofill === 'manual') return;
+    input.value = value;
+  }
+
+  function markCreateAutoFillManual(input) {
+    input.dataset.autofill = input.value.trim() === '' ? '' : 'manual';
+  }
+
   function setContainerInputsDisabled(container, disabled) {
     if (!container) return;
     container.querySelectorAll('input, select').forEach(el => {
@@ -342,10 +369,9 @@
         svcCheck.checked = true;
         toggleServiceFields(true);
       }
-      const domainInput = document.getElementById('ingress-domain-input');
       const nameInput = document.getElementById('create-name-input');
-      if (domainInput && !domainInput.value && nameInput && nameInput.value.trim()) {
-        domainInput.placeholder = `${nameInput.value.trim()}.deoops.com`;
+      if (nameInput) {
+        inheritCreateName(nameInput.value);
       }
     }
   }

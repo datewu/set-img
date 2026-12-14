@@ -68,6 +68,9 @@ type ServiceSpec struct {
 type IngressSpec struct {
 	Enabled bool
 	Domain  string
+	// ManagedCDN adds the ingress-user label that lists the Ingress in the
+	// landing page's Update CDN selector.
+	ManagedCDN bool
 }
 
 // CreateWorkloadSpec holds parameters for creating a Deployment or StatefulSet
@@ -420,14 +423,15 @@ func (s *CreateWorkloadSpec) buildService(nr *normalizedResources) *corev1.Servi
 func (s *CreateWorkloadSpec) buildIngress() *networkingv1.Ingress {
 	ingressClass := DefaultIngressClass
 	pathType := networkingv1.PathTypePrefix
+	labels := map[string]string{"app": s.Name}
+	if s.Ingress.ManagedCDN {
+		labels["ingress-user"] = s.Owner
+	}
 	return &networkingv1.Ingress{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      s.Service.Name,
 			Namespace: s.Ns,
-			Labels: map[string]string{
-				"app":          s.Name,
-				"ingress-user": s.Owner,
-			},
+			Labels:    labels,
 			Annotations: map[string]string{
 				"cert-manager.io/cluster-issuer": DefaultClusterIssuer,
 			},

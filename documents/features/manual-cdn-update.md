@@ -65,6 +65,6 @@ The `set_cdn` function:
 
 ## Prerequisites
 
-- Ingress resources must be labeled with `ingress-user=<github-username>` in the namespace they belong to
+- Ingress resources must be labeled with `ingress-user=<github-username>` in the namespace they belong to. Ingresses created from the dashboard only receive the label when the **Managed CDN** option is checked in the create form's Ingress section; anything else must be labeled manually
 - The `R23_URL` environment variable must be set to the CDN service endpoint
 - The ClusterRole must include permissions for `networking.k8s.io` ingresses (`get`, `list`)

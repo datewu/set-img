@@ -327,8 +327,9 @@ func parseCreateWorkloadForm(r *http.Request, owner string) (*k8s.CreateWorkload
 
 	if isFormChecked(r.FormValue("enable_ingress")) {
 		spec.Ingress = k8s.IngressSpec{
-			Enabled: true,
-			Domain:  strings.TrimSpace(r.FormValue("ingress_domain")),
+			Enabled:    true,
+			Domain:     strings.TrimSpace(r.FormValue("ingress_domain")),
+			ManagedCDN: isFormChecked(r.FormValue("ingress_managed_cdn")),
 		}
 	}
 
