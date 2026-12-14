@@ -462,8 +462,10 @@
       searchEmpty.style.display = mainRows.length > 0 && visibleCount === 0 ? "table-row" : "none";
     }
   }
-  // Track active EventSource connections per log row
-  const activeLogStreams = {};
+  // Track active EventSource connections per log row. htmx re-executes this
+  // script after every content swap, so use one map shared across executions
+  // instead of a top-level `const` (which throws on the second execution).
+  var activeLogStreams = window.activeLogStreams || (window.activeLogStreams = {});
 
   function toggleLogRow(rowId, ns, kind, name, container) {
     const row = document.getElementById(rowId);

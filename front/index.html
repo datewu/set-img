@@ -49,7 +49,7 @@
       <p style="margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">
         Manually trigger CDN origin update for one of your sites.
       </p>
-      <form hx-post="/my/update/cdn" hx-swap="none" hx-on::after-request="if(event.detail.successful){showToast('CDN update triggered!','success')}else{showToast('Failed: '+(event.detail.xhr.responseText||'Server error'),'error')}" class="cdn-form" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+      <form hx-post="/my/update/cdn" hx-swap="none" hx-on::after:request="if(event.detail.ctx.response.status < 400){showToast('CDN update triggered!','success')}else{showToast('Failed: '+(event.detail.ctx.text||'Server error'),'error')}" class="cdn-form" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
         <select name="namespace" id="cdn-ns-select" required class="form-input" onchange="filterCdnSites()" style="max-width: 150px;">
           {{ range .Namespaces }}
           <option value="{{ . }}" {{ if eq . "wu" }}selected{{ end }}>{{ . }}</option>

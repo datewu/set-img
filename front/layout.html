@@ -10,12 +10,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/page.css" />
-    <!-- HTMX 2.x -->
-    <script src="/static/htmx.2.0.9.min.js"></script>
-    <script src="/static/htmx.2.0.9.sse.js"></script>
+    <!-- HTMX 4.x. Keep htmx 2's error-response behavior (4xx/5xx do not swap)
+         and its no-timeout default. -->
+    <meta name="htmx-config" content='{"noSwap":[204,304,"4xx","5xx"],"defaultTimeout":0}' />
+    <script src="/static/htmx.4.0.2.min.js"></script>
   </head>
 
-  <body hx-boost="true" hx-indicator="#in-spinner">
+  <body hx-boost:inherited="true" hx-indicator:inherited="#in-spinner">
     <div id="toast-container" class="toast-container"></div>
     <div class="spinner-container" id="in-spinner">
       <div class="pulse-ring"></div>
@@ -29,7 +30,7 @@
           <span class="logo-text">set-img</span>
         </a>
         
-        <nav class="nav-links" hx-target="#content">
+        <nav class="nav-links" hx-target:inherited="#content">
           {{ if .User }}
             <a href="/my/deploys" class="nav-btn">Deploys</a>
             <a href="/my/sts" class="nav-btn">Statefulsets</a>
@@ -58,18 +59,21 @@
 
     {{ if eq .Env "development"}}
     <script>
-      const evtSource = new EventSource("/debug/reload", {
-        withCredentials: true,
-      });
-      evtSource.onmessage = (event) => {
-        const command = JSON.parse(event.data);
-        if (typeof command === "string") {
-          console.log("eval sse message:", command);
-          eval(command);
-        } else {
-          console.log("no string sse message:", command);
-        }
-      };
+      if (!window.setImgDevReloadStarted) {
+        window.setImgDevReloadStarted = true;
+        const evtSource = new EventSource("/debug/reload", {
+          withCredentials: true,
+        });
+        evtSource.onmessage = (event) => {
+          const command = JSON.parse(event.data);
+          if (typeof command === "string") {
+            console.log("eval sse message:", command);
+            eval(command);
+          } else {
+            console.log("no string sse message:", command);
+          }
+        };
+      }
     </script>
     {{ end }}
 
@@ -112,86 +116,92 @@
         }, 3000);
       }
 
-      function extractErrorMessage(xhr) {
-        if (!xhr || !xhr.responseText) return 'Server error';
+      function extractErrorMessage(responseText) {
+        if (!responseText) return 'Server error';
         try {
-          const data = JSON.parse(xhr.responseText);
+          const data = JSON.parse(responseText);
           if (data && data.error) {
             if (typeof data.error === 'string') return data.error;
             if (data.error.detail) return data.error.detail;
             if (data.error.error) return data.error.error;
           }
         } catch (e) {}
-        return xhr.responseText;
+        return responseText;
       }
 
-      // Hook into HTMX after request to show nice feedback
-      document.body.addEventListener('htmx:afterRequest', function(evt) {
-        const path = evt.detail.pathInfo.requestPath;
-        if (path.includes('/my/create') && evt.detail.requestConfig && evt.detail.requestConfig.verb === 'post') {
-          if (evt.detail.successful) {
-            showToast('Workload created successfully!', 'success');
-          } else {
-            showToast('Failed to create workload: ' + extractErrorMessage(evt.detail.xhr), 'error');
-          }
-          return;
-        }
-        if (path.includes('/my/scale')) {
-          const cell = evt.detail.target.closest('.cell-replicas') || evt.detail.elt;
-          const input = cell ? cell.querySelector('.replicas-input') : null;
-          if (evt.detail.successful) {
-            if (input) {
-              input.dataset.current = input.value;
-              input.classList.add('flash-success');
-              setTimeout(() => input.classList.remove('flash-success'), 1500);
+      // Hook into HTMX after request to show nice feedback. htmx 4 exposes the
+      // request context (ctx) instead of the old xhr-based detail object.
+      if (!window.setImgHtmxHooksInstalled) {
+        window.setImgHtmxHooksInstalled = true;
+        document.body.addEventListener('htmx:after:request', function(evt) {
+          const ctx = evt.detail.ctx;
+          const path = ctx.request.action;
+          const successful = ctx.response.status < 400;
+          if (path.includes('/my/create') && ctx.request.method === 'POST') {
+            if (successful) {
+              showToast('Workload created successfully!', 'success');
+            } else {
+              showToast('Failed to create workload: ' + extractErrorMessage(ctx.text), 'error');
             }
-            showToast('Replicas updated successfully!', 'success');
-          } else {
-            if (input) {
-              input.value = input.dataset.current;
-              input.classList.add('flash-error');
-              setTimeout(() => input.classList.remove('flash-error'), 1500);
-            }
-            showToast('Failed to update replicas: ' + (evt.detail.xhr.responseText || 'Server error'), 'error');
+            return;
           }
-          return;
-        }
-        if (path.includes('/my/update/resource')) {
-          if (evt.detail.target.tagName === 'TD') {
-            if (evt.detail.successful) {
-              showToast('Image updated successfully!', 'success');
-              const input = evt.detail.target.querySelector('input[type="text"]');
+          if (path.includes('/my/scale')) {
+            const cell = ctx.target.closest('.cell-replicas') || ctx.sourceElement;
+            const input = cell ? cell.querySelector('.replicas-input') : null;
+            if (successful) {
               if (input) {
+                input.dataset.current = input.value;
                 input.classList.add('flash-success');
                 setTimeout(() => input.classList.remove('flash-success'), 1500);
               }
+              showToast('Replicas updated successfully!', 'success');
             } else {
-              showToast('Failed to update image: ' + (evt.detail.xhr.responseText || 'Server error'), 'error');
-              const input = evt.detail.target.querySelector('input[type="text"]');
               if (input) {
+                input.value = input.dataset.current;
                 input.classList.add('flash-error');
                 setTimeout(() => input.classList.remove('flash-error'), 1500);
               }
+              showToast('Failed to update replicas: ' + (ctx.text || 'Server error'), 'error');
             }
-          } else if (evt.detail.target.tagName === 'FORM') {
-            if (evt.detail.successful) {
-              showToast('Environment variables updated successfully!', 'success');
-              const textarea = evt.detail.target.querySelector('textarea');
-              if (textarea) {
-                textarea.classList.add('flash-success');
-                setTimeout(() => textarea.classList.remove('flash-success'), 1500);
+            return;
+          }
+          if (path.includes('/my/update/resource')) {
+            if (ctx.target.tagName === 'TD') {
+              if (successful) {
+                showToast('Image updated successfully!', 'success');
+                const input = ctx.target.querySelector('input[type="text"]');
+                if (input) {
+                  input.classList.add('flash-success');
+                  setTimeout(() => input.classList.remove('flash-success'), 1500);
+                }
+              } else {
+                showToast('Failed to update image: ' + (ctx.text || 'Server error'), 'error');
+                const input = ctx.target.querySelector('input[type="text"]');
+                if (input) {
+                  input.classList.add('flash-error');
+                  setTimeout(() => input.classList.remove('flash-error'), 1500);
+                }
               }
-            } else {
-              showToast('Failed to update environment: ' + (evt.detail.xhr.responseText || 'Server error'), 'error');
-              const textarea = evt.detail.target.querySelector('textarea');
-              if (textarea) {
-                textarea.classList.add('flash-error');
-                setTimeout(() => textarea.classList.remove('flash-error'), 1500);
+            } else if (ctx.target.tagName === 'FORM') {
+              if (successful) {
+                showToast('Environment variables updated successfully!', 'success');
+                const textarea = ctx.target.querySelector('textarea');
+                if (textarea) {
+                  textarea.classList.add('flash-success');
+                  setTimeout(() => textarea.classList.remove('flash-success'), 1500);
+                }
+              } else {
+                showToast('Failed to update environment: ' + (ctx.text || 'Server error'), 'error');
+                const textarea = ctx.target.querySelector('textarea');
+                if (textarea) {
+                  textarea.classList.add('flash-error');
+                  setTimeout(() => textarea.classList.remove('flash-error'), 1500);
+                }
               }
             }
           }
-        }
-      });
+        });
+      }
     </script>
   </body>
 </html>

@@ -64,6 +64,15 @@ func TestCreateFormRender(t *testing.T) {
 	if !strings.Contains(wFull.Body.String(), "<!doctype html>") {
 		t.Errorf("expected full html layout when HX-Request is absent")
 	}
+
+	reqHistory := httptest.NewRequest(http.MethodGet, "/my/create", nil)
+	reqHistory.Header.Set("HX-Request", "true")
+	reqHistory.Header.Set("HX-History-Restore-Request", "true")
+	wHistory := httptest.NewRecorder()
+	m.createForm(wHistory, reqHistory)
+	if !strings.Contains(wHistory.Body.String(), "<!doctype html>") {
+		t.Errorf("expected full html layout when htmx restores history")
+	}
 }
 
 func TestParseCreateWorkloadForm(t *testing.T) {
@@ -320,6 +329,24 @@ func TestDeploysAndStsByNamespaces(t *testing.T) {
 		} {
 			if !strings.Contains(body, want) {
 				t.Errorf("expected ns=all deploys response to contain %q", want)
+			}
+		}
+	})
+
+	t.Run("history restore returns the full page", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/my/deploys?ns=all", nil)
+		req.Header.Set("HX-Request", "true")
+		req.Header.Set("HX-History-Restore-Request", "true")
+		w := httptest.NewRecorder()
+		routerHandler.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body=%s)", w.Code, w.Body.String())
+		}
+		body := w.Body.String()
+		for _, want := range []string{"<!doctype html>", `id="content"`, `class="dashboard-table"`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("expected history-restore response to contain %q", want)
 			}
 		}
 	})

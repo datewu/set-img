@@ -63,9 +63,18 @@ type myHandler struct {
 	token string
 }
 
+// isFullPageRequest reports whether the response must include the full layout.
+// htmx 4 restores browser history by re-fetching the URL (it no longer keeps an
+// HTML snapshot in localStorage) and flags that fetch with
+// HX-History-Restore-Request, so those responses need the whole page.
+func isFullPageRequest(r *http.Request) bool {
+	return r.Header.Get("HX-Request") == "" ||
+		r.Header.Get("HX-History-Restore-Request") == "true"
+}
+
 func (m *myHandler) profile(w http.ResponseWriter, r *http.Request) {
 	view := front.ProfileView{User: m.user}
-	if r.Header.Get("HX-Request") == "" {
+	if isFullPageRequest(r) {
 		layout := front.NewLayout(m.user, m.app.Env())
 		if err := view.FullPageRender(w, layout); err != nil {
 			handler.ServerErr(w, err)
@@ -194,7 +203,7 @@ func listForNamespaces[T any](ns string, fetch func(string) ([]T, error)) ([]T, 
 }
 
 func (m *myHandler) renderTableView(w http.ResponseWriter, r *http.Request, view *front.TableView) {
-	if r.Header.Get("HX-Request") == "" {
+	if isFullPageRequest(r) {
 		layout := front.NewLayout(m.user, m.app.Env())
 		if err := view.FullPageRender(w, layout); err != nil {
 			handler.ServerErr(w, err)
@@ -220,7 +229,7 @@ func (m *myHandler) createForm(w http.ResponseWriter, r *http.Request) {
 		Kind:      kind,
 		Namespace: ns,
 	}
-	if r.Header.Get("HX-Request") == "" {
+	if isFullPageRequest(r) {
 		layout := front.NewLayout(m.user, m.app.Env())
 		if err := view.FullPageRender(w, layout); err != nil {
 			handler.ServerErr(w, err)
