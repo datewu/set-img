@@ -19,75 +19,108 @@
           class="create-form">
 
       <!-- Kind Toggle -->
-      <div class="create-section">
-        <label class="dashboard-label">Workload Type</label>
-        <div class="kind-selector" role="radiogroup" aria-label="Workload Type">
+      <section class="create-block">
+        <div class="create-block-head">
+          <div>
+            <h3 class="create-block-title">Workload type</h3>
+            <p class="create-block-desc">Choose how the pods are managed.</p>
+          </div>
+        </div>
+        <div class="kind-selector" role="radiogroup" aria-label="Workload type">
           <label class="kind-pill">
             <input type="radio" name="kind" value="deploy" {{ if ne .Kind "sts" }}checked{{ end }} onchange="updateCreateKindUI(this.value)" />
-            <span>Deployment</span>
+            <span class="kind-pill-body">
+              <span class="kind-pill-name">Deployment</span>
+              <span class="kind-pill-desc">Stateless pods with rolling updates</span>
+            </span>
           </label>
           <label class="kind-pill">
             <input type="radio" name="kind" value="sts" {{ if eq .Kind "sts" }}checked{{ end }} onchange="updateCreateKindUI(this.value)" />
-            <span>StatefulSet</span>
+            <span class="kind-pill-body">
+              <span class="kind-pill-name">StatefulSet</span>
+              <span class="kind-pill-desc">Stable identity and persistent storage</span>
+            </span>
           </label>
         </div>
-      </div>
+      </section>
 
       <!-- Minimal Required Fields -->
-      <div class="create-grid">
-        <div class="form-field">
-          <label for="create-ns-input" class="dashboard-label">Namespace</label>
-          <input id="create-ns-input" type="text" name="ns" value="{{ .Namespace }}" required placeholder="wu"
-                 pattern="[a-z0-9]([-a-z0-9]*[a-z0-9])?"
-                 title="Lowercase DNS label (e.g. wu)"
-                 class="form-input" />
+      <section class="create-block">
+        <div class="create-block-head">
+          <div>
+            <h3 class="create-block-title">Basics</h3>
+            <p class="create-block-desc">Name the workload and point it at a container image.</p>
+          </div>
         </div>
+        <div class="create-grid create-grid-basics">
+          <div class="form-field">
+            <label for="create-ns-input" class="dashboard-label">Namespace</label>
+            <input id="create-ns-input" type="text" name="ns" value="{{ .Namespace }}" required placeholder="wu"
+                   pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?"
+                   title="Lowercase DNS label (e.g. wu)"
+                   class="form-input" />
+          </div>
 
-        <div class="form-field">
-          <label for="create-name-input" class="dashboard-label">Name</label>
-          <input id="create-name-input" type="text" name="name" value="" required placeholder="e.g. my-app"
-                 pattern="[a-z0-9]([-a-z0-9]*[a-z0-9])?"
-                 title="Lowercase DNS label (a-z, 0-9, -)"
-                 class="form-input" />
-        </div>
+          <div class="form-field">
+            <label for="create-name-input" class="dashboard-label">Name</label>
+            <input id="create-name-input" type="text" name="name" value="" required placeholder="e.g. my-app"
+                   pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?"
+                   title="Lowercase DNS label (a-z, 0-9, -)"
+                   class="form-input" />
+          </div>
 
-        <div class="form-field">
-          <label for="create-replicas-input" class="dashboard-label">Replicas</label>
-          <input id="create-replicas-input" type="number" name="replicas" value="1" min="0" step="1" required
-                 class="form-input" />
-        </div>
+          <div class="form-field">
+            <label for="create-replicas-input" class="dashboard-label">Replicas</label>
+            <input id="create-replicas-input" type="number" name="replicas" value="1" min="0" step="1" required
+                   class="form-input" />
+          </div>
 
-        <div class="form-field form-field-wide">
-          <label for="create-image-input" class="dashboard-label">Image Tag</label>
-          <input id="create-image-input" type="text" name="image" value="" required
-                 placeholder="e.g. ghcr.io/datewu/my-app:v0.1.0"
-                 class="form-input image-text-input" />
+          <div class="form-field form-field-wide">
+            <label for="create-image-input" class="dashboard-label">Image tag</label>
+            <input id="create-image-input" type="text" name="image" value="" required
+                   placeholder="e.g. ghcr.io/datewu/my-app:v0.1.0"
+                   class="form-input image-text-input" />
+          </div>
         </div>
-      </div>
+      </section>
 
       <!-- Environment Variables -->
-      <div class="create-section">
-        <div class="create-section-header">
+      <section class="create-block">
+        <div class="create-block-head create-block-head-actions">
           <div>
-            <span class="dashboard-label" style="margin-bottom: 0;">Environment Variables</span>
-            <p class="field-hint">Optional key-value pairs (also supports <code>valueFrom(secretKeyRef:name:key)</code>)</p>
+            <h3 class="create-block-title">Environment variables</h3>
+            <p class="create-block-desc">Optional key-value pairs; <code>valueFrom(secretKeyRef:name:key)</code> is supported.</p>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" onclick="addCreateEnvPair(this)">
-            <span>＋</span> Add Variable
+            <span>＋</span> Add variable
           </button>
         </div>
         <div id="create-env-inputs" class="env-inputs-container"></div>
-      </div>
+      </section>
 
       <!-- Advance Toggle Button -->
       <div class="advance-toggle-row">
         <button type="button" id="toggle-advance-btn" class="btn btn-secondary btn-advance-toggle"
-                onclick="toggleAdvanceOptions(this)" aria-expanded="false">
-          <span class="advance-icon">⚙️</span>
-          <span>Advance</span>
-          <span class="advance-chevron">▸</span>
+                onclick="toggleAdvanceOptions(this)" aria-expanded="false" aria-controls="advance-options">
+          <span class="advance-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+          </span>
+          <span class="advance-copy">
+            <span class="advance-title">Advanced options</span>
+            <span class="advance-hint">Service, ingress, persistent volumes and resource limits</span>
+          </span>
+          <span class="advance-chevron" aria-hidden="true">▸</span>
         </button>
-        <span class="advance-hint">Expose Service, Add Ingress (domain), Binding PV (volumes &amp; volumeMounts)</span>
       </div>
 
       <!-- Advanced Options Panel -->
@@ -95,29 +128,39 @@
         <!-- Expose Service -->
         <div class="advance-subcard">
           <label class="advance-check-header">
-            <input type="checkbox" id="enable-service" name="enable_service" value="true" onchange="toggleServiceFields(this.checked)" />
-            <span class="advance-subcard-title">🌐 Expose Service</span>
-            <span class="advance-subcard-desc">ClusterIP Service routing port to container port</span>
+            <input type="checkbox" id="enable-service" name="enable_service" value="true" class="advance-checkbox" onchange="toggleServiceFields(this.checked)" />
+            <span class="subcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M3 12h18"></path>
+                <path d="M12 3a15 15 0 0 1 0 18"></path>
+                <path d="M12 3a15 15 0 0 0 0 18"></path>
+              </svg>
+            </span>
+            <span class="subcard-text">
+              <span class="advance-subcard-title">Expose Service</span>
+              <span class="advance-subcard-desc">ClusterIP Service routing port to container port</span>
+            </span>
           </label>
           <div id="service-fields" class="advance-subcard-body" style="display: none;">
-            <div class="create-grid create-grid-compact">
+            <div class="create-grid create-grid-service">
               <div class="form-field">
-                <label for="svc-name-input" class="dashboard-label">Service Name</label>
-                <input id="svc-name-input" type="text" name="svc_name" value="" placeholder="Defaults to workload name"
+                <label for="svc-name-input" class="dashboard-label">Service name</label>
+                <input id="svc-name-input" type="text" name="svc_name" value="" placeholder="Defaults to name"
                        class="form-input" disabled />
               </div>
               <div class="form-field">
-                <label for="svc-cport-input" class="dashboard-label">Container Port</label>
+                <label for="svc-cport-input" class="dashboard-label">Container port</label>
                 <input id="svc-cport-input" type="number" name="svc_container_port" value="8080" min="1" max="65535" required
                        placeholder="8080" class="form-input" disabled />
               </div>
               <div class="form-field">
-                <label for="svc-port-input" class="dashboard-label">Service Port</label>
+                <label for="svc-port-input" class="dashboard-label">Service port</label>
                 <input id="svc-port-input" type="number" name="svc_port" value="80" min="1" max="65535"
                        placeholder="80" class="form-input" disabled />
               </div>
               <div class="form-field">
-                <label for="svc-port-name-input" class="dashboard-label">Port Name</label>
+                <label for="svc-port-name-input" class="dashboard-label">Port name</label>
                 <input id="svc-port-name-input" type="text" name="svc_port_name" value="http"
                        placeholder="http" class="form-input" disabled />
               </div>
@@ -135,9 +178,17 @@
         <!-- Add Ingress -->
         <div class="advance-subcard">
           <label class="advance-check-header">
-            <input type="checkbox" id="enable-ingress" name="enable_ingress" value="true" onchange="toggleIngressFields(this.checked)" />
-            <span class="advance-subcard-title">🔒 Add Ingress</span>
-            <span class="advance-subcard-desc">public class, letsencrypt TLS, ingress-user={{ .User }}</span>
+            <input type="checkbox" id="enable-ingress" name="enable_ingress" value="true" class="advance-checkbox" onchange="toggleIngressFields(this.checked)" />
+            <span class="subcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-3z"></path>
+                <path d="M9 12l2 2 4-4"></path>
+              </svg>
+            </span>
+            <span class="subcard-text">
+              <span class="advance-subcard-title">Add Ingress</span>
+              <span class="advance-subcard-desc">public class, letsencrypt TLS, ingress-user={{ .User }}</span>
+            </span>
           </label>
           <div id="ingress-fields" class="advance-subcard-body" style="display: none;">
             <div class="form-field">
@@ -151,13 +202,20 @@
 
         <!-- Binding PV (volumes & volumeMounts) -->
         <div class="advance-subcard">
-          <div class="advance-vol-header">
-            <div>
-              <span class="advance-subcard-title">💾 Binding PV (Volumes &amp; VolumeMounts)</span>
-              <p class="field-hint">New PVCs use <code>ReadWriteOnce</code> and <code>storageClassName: microk8s-hostpath</code>.</p>
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="addVolumeRow()">
-              <span>＋</span> Add Volume
+          <div class="advance-subcard-head">
+            <span class="subcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="6" rx="8" ry="3"></ellipse>
+                <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"></path>
+                <path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path>
+              </svg>
+            </span>
+            <span class="subcard-text">
+              <span class="advance-subcard-title">Persistent volumes</span>
+              <span class="advance-subcard-desc">New PVCs use <code>ReadWriteOnce</code> and <code>storageClassName: microk8s-hostpath</code>.</span>
+            </span>
+            <button type="button" class="btn btn-secondary btn-sm subcard-action" onclick="addVolumeRow()">
+              <span>＋</span> Add volume
             </button>
           </div>
           <div id="create-volumes-container" class="volumes-container"></div>
@@ -165,18 +223,26 @@
 
         <!-- Container & Resource Limits -->
         <div class="advance-subcard">
-          <div class="advance-vol-header" style="margin-bottom: 0.75rem;">
-            <div>
-              <span class="advance-subcard-title">📦 Container &amp; Resources (Optional)</span>
-            </div>
+          <div class="advance-subcard-head">
+            <span class="subcard-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 8l-9-5-9 5 9 5 9-5z"></path>
+                <path d="M3 8v8l9 5 9-5V8"></path>
+                <path d="M12 13v8"></path>
+              </svg>
+            </span>
+            <span class="subcard-text">
+              <span class="advance-subcard-title">Container &amp; resources</span>
+              <span class="advance-subcard-desc">Optional container name, pull policy and resource limits.</span>
+            </span>
           </div>
           <div class="create-grid create-grid-compact">
             <div class="form-field">
-              <label for="create-cname-input" class="dashboard-label">Container Name</label>
-              <input id="create-cname-input" type="text" name="cname" value="" placeholder="Defaults to workload name" class="form-input" />
+              <label for="create-cname-input" class="dashboard-label">Container name</label>
+              <input id="create-cname-input" type="text" name="cname" value="" placeholder="Defaults to name" class="form-input" />
             </div>
             <div class="form-field">
-              <label for="create-pull-select" class="dashboard-label">Pull Policy</label>
+              <label for="create-pull-select" class="dashboard-label">Pull policy</label>
               <select id="create-pull-select" name="pull_policy" class="form-input">
                 <option value="" selected>Default</option>
                 <option value="Always">Always</option>
@@ -185,11 +251,11 @@
               </select>
             </div>
             <div class="form-field">
-              <label for="create-cpu-input" class="dashboard-label">CPU Limit</label>
+              <label for="create-cpu-input" class="dashboard-label">CPU limit</label>
               <input id="create-cpu-input" type="text" name="cpu_limit" value="" placeholder="e.g. 100m" class="form-input" />
             </div>
             <div class="form-field">
-              <label for="create-mem-input" class="dashboard-label">Memory Limit</label>
+              <label for="create-mem-input" class="dashboard-label">Memory limit</label>
               <input id="create-mem-input" type="text" name="mem_limit" value="" placeholder="e.g. 128Mi" class="form-input" />
             </div>
           </div>

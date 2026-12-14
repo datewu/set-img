@@ -140,7 +140,7 @@
             
             {{ range $index, $element := .Containers }}
               {{ if gt $index 0 }}{{ break }}{{ end }}
-              <td class="cell-container">{{ .Name }}</td>
+              <td class="cell-container"><span class="container-chip">{{ .Name }}</span></td>
               <td hx-put="/my/update/resource" hx-trigger="change" hx-include="this" hx-swap="none" class="cell-image">
                 <input type="hidden" name="ns" value="{{ $resNs }}" />
                 <input type="hidden" name="kind" value="{{ $kind }}" />
@@ -152,11 +152,18 @@
                 </div>
               </td>
               <td class="cell-actions">
-                <button class="btn btn-secondary btn-sm btn-icon-only" onclick="toggleEnvRow('env-{{ $resourceId }}-0')" title="Edit Environment Variables">
-                  🔧 Env
+                <button class="btn btn-secondary btn-sm btn-icon-only action-btn" onclick="toggleEnvRow('env-{{ $resourceId }}-0')" title="Edit environment variables">
+                  <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                  </svg>
+                  <span>Env</span>
                 </button>
-                <button class="btn btn-secondary btn-sm btn-icon-only btn-logs" onclick="toggleLogRow('log-{{ $resourceId }}-0', '{{ $resNs }}', '{{ $kind }}', '{{ $name }}', '{{ .Name }}')" title="View Container Logs">
-                  📋 Logs
+                <button class="btn btn-secondary btn-sm btn-icon-only btn-logs action-btn" onclick="toggleLogRow('log-{{ $resourceId }}-0', '{{ $resNs }}', '{{ $kind }}', '{{ $name }}', '{{ .Name }}')" title="View container logs">
+                  <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="4 17 10 11 4 5"></polyline>
+                    <line x1="12" y1="19" x2="20" y2="19"></line>
+                  </svg>
+                  <span>Logs</span>
                 </button>
               </td>
             {{ end }}
@@ -209,7 +216,7 @@
               <div class="log-viewer-card">
                 <div class="log-viewer-header">
                   <div class="log-viewer-title-row">
-                    <span class="log-viewer-title">📋 Logs for <strong>{{ (index .Containers 0).Name }}</strong></span>
+                    <span class="log-viewer-title">Logs for <strong>{{ (index .Containers 0).Name }}</strong></span>
                     <span class="log-viewer-badge">Live</span>
                   </div>
                   <div class="log-viewer-controls">
@@ -234,7 +241,7 @@
           {{ range $index, $element := .Containers }}
             {{ if eq $index 0 }}{{ continue }}{{ end }}
             <tr class="resource-row-sub" data-resource="{{ $resourceId }}">
-              <td class="cell-container">{{ .Name }}</td>
+              <td class="cell-container"><span class="container-chip">{{ .Name }}</span></td>
               <td hx-put="/my/update/resource" hx-trigger="change" hx-include="this" hx-swap="none" class="cell-image">
                 <input type="hidden" name="ns" value="{{ $resNs }}" />
                 <input type="hidden" name="kind" value="{{ $kind }}" />
@@ -246,11 +253,18 @@
                 </div>
               </td>
               <td class="cell-actions">
-                <button class="btn btn-secondary btn-sm btn-icon-only" onclick="toggleEnvRow('env-{{ $resourceId }}-{{ $index }}')" title="Edit Environment Variables">
-                  🔧 Env
+                <button class="btn btn-secondary btn-sm btn-icon-only action-btn" onclick="toggleEnvRow('env-{{ $resourceId }}-{{ $index }}')" title="Edit environment variables">
+                  <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                  </svg>
+                  <span>Env</span>
                 </button>
-                <button class="btn btn-secondary btn-sm btn-icon-only btn-logs" onclick="toggleLogRow('log-{{ $resourceId }}-{{ $index }}', '{{ $resNs }}', '{{ $kind }}', '{{ $name }}', '{{ .Name }}')" title="View Container Logs">
-                  📋 Logs
+                <button class="btn btn-secondary btn-sm btn-icon-only btn-logs action-btn" onclick="toggleLogRow('log-{{ $resourceId }}-{{ $index }}', '{{ $resNs }}', '{{ $kind }}', '{{ $name }}', '{{ .Name }}')" title="View container logs">
+                  <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="4 17 10 11 4 5"></polyline>
+                    <line x1="12" y1="19" x2="20" y2="19"></line>
+                  </svg>
+                  <span>Logs</span>
                 </button>
               </td>
             </tr>
@@ -301,7 +315,7 @@
                 <div class="log-viewer-card">
                   <div class="log-viewer-header">
                     <div class="log-viewer-title-row">
-                      <span class="log-viewer-title">📋 Logs for <strong>{{ .Name }}</strong></span>
+                      <span class="log-viewer-title">Logs for <strong>{{ .Name }}</strong></span>
                       <span class="log-viewer-badge">Live</span>
                     </div>
                     <div class="log-viewer-controls">

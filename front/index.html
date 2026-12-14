@@ -46,20 +46,26 @@
     
     <div class="api-card-body">
       {{ if .Sites }}
-      <p style="margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">
-        Manually trigger CDN origin update for one of your sites.
+      <p class="api-card-note">
+        Manually trigger a CDN origin update for one of your sites.
       </p>
-      <form hx-post="/my/update/cdn" hx-swap="none" hx-on::after:request="if(event.detail.ctx.response.status < 400){showToast('CDN update triggered!','success')}else{showToast('Failed: '+(event.detail.ctx.text||'Server error'),'error')}" class="cdn-form" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-        <select name="namespace" id="cdn-ns-select" required class="form-input" onchange="filterCdnSites()" style="max-width: 150px;">
-          {{ range .Namespaces }}
-          <option value="{{ . }}" {{ if eq . "wu" }}selected{{ end }}>{{ . }}</option>
-          {{ end }}
-        </select>
-        <select name="subdomain" id="cdn-site-select" required class="form-input" style="flex: 1; max-width: 300px;">
-          {{ range .Sites }}
-          <option value="{{ .Subdomain }}" data-ns="{{ .Ns }}">{{ .Subdomain }}</option>
-          {{ end }}
-        </select>
+      <form hx-post="/my/update/cdn" hx-swap="none" hx-on::after:request="if(event.detail.ctx.response.status < 400){showToast('CDN update triggered!','success')}else{showToast('Failed: '+(event.detail.ctx.text||'Server error'),'error')}" class="cdn-form">
+        <div class="cdn-field">
+          <label for="cdn-ns-select" class="dashboard-label">Namespace</label>
+          <select name="namespace" id="cdn-ns-select" required class="form-input" onchange="filterCdnSites()">
+            {{ range .Namespaces }}
+            <option value="{{ . }}" {{ if eq . "wu" }}selected{{ end }}>{{ . }}</option>
+            {{ end }}
+          </select>
+        </div>
+        <div class="cdn-field cdn-field-site">
+          <label for="cdn-site-select" class="dashboard-label">Site</label>
+          <select name="subdomain" id="cdn-site-select" required class="form-input">
+            {{ range .Sites }}
+            <option value="{{ .Subdomain }}" data-ns="{{ .Ns }}">{{ .Subdomain }}</option>
+            {{ end }}
+          </select>
+        </div>
         <button type="submit" class="btn btn-primary">Update CDN</button>
       </form>
       <script>
@@ -79,7 +85,7 @@
         filterCdnSites();
       </script>
       {{ else }}
-      <p style="font-size: 0.85rem; color: var(--text-secondary);">
+      <p class="api-card-note">
         No ingress resources labeled <code>ingress-user={{ .User }}</code> found. CDN update is not available.
       </p>
       {{ end }}

@@ -14,9 +14,16 @@ the date the change landed (`## YYYY-MM-DD`), not a release version.
   `HX-History-Restore-Request` now receive the full layout, with tests in
   `cmd/api/my_handlers_test.go`.
 - Migration record `documents/refinements/2026-12-14-htmx4-upgrade.md`.
+- UI refinement record `documents/refinements/2026-12-14-ui-refinement.md`.
 
 ### Changed
 
+- Refined the dashboard UI so the create form, workload table and CDN form
+  match the existing dark theme: sectioned create form with descriptive
+  workload-type cards, icon-led advanced options, boxed env/volume rows,
+  container chips, icon action buttons and quiet inline image fields.
+- Widened the table's image-tag column and shortened field placeholders so
+  image references and hints are fully readable.
 - Upgraded the frontend from htmx 2.0.9 to htmx 4.0.2, vendored at
   `front/static/htmx.4.0.2.min.js`.
 - Migrated `htmx:afterRequest` listeners and inline handlers to
@@ -30,6 +37,14 @@ the date the change landed (`## YYYY-MM-DD`), not a release version.
 - Made the table script tolerant of htmx re-executing swapped `<script>`
   blocks (shared `activeLogStreams` map), and guarded the layout's htmx hook
   and dev reload stream against duplicate registration.
+
+### Fixed
+
+- Restored the spacing between advanced-option subcard headers and their
+  fields on the create form.
+- Escaped the hyphen in the DNS-label `pattern` attributes; Chrome's `v`-flag
+  regex had rejected them, which disabled client-side namespace/name
+  validation.
 
 ### Removed
 
