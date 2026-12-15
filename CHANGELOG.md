@@ -74,3 +74,8 @@ the date the change landed (`## YYYY-MM-DD`), not a release version.
   The ready count comes from `status.readyReplicas` and is read-only; only the
   right-hand desired-replicas input can be edited to scale the workload.
 - Refinement record `documents/refinements/2026-12-15-ready-replicas-cell.md`.
+- Fonts: Google Fonts remains the default for Plus Jakarta Sans, with a
+  bundled `front/static/fonts/plus-jakarta-sans-latin.woff2` served through a
+  local `@font-face` fallback when Google Fonts is unreachable.
+- htmx 4.0.2 now loads from jsDelivr by default and falls back to the bundled
+  `front/static/htmx.4.0.2.min.js` if the CDN script fails to load.

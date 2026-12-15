@@ -11,9 +11,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/page.css" />
     <!-- HTMX 4.x. Keep htmx 2's error-response behavior (4xx/5xx do not swap)
-         and its no-timeout default. -->
+         and its no-timeout default. CDN is the default; fall back to the
+         self-hosted copy when the CDN fails to load. -->
     <meta name="htmx-config" content='{"noSwap":[204,304,"4xx","5xx"],"defaultTimeout":0}' />
-    <script src="/static/htmx.4.0.2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.2/dist/htmx.min.js"
+      onerror="this.onerror=null;var s=document.createElement('script');s.src='/static/htmx.4.0.2.min.js';document.head.appendChild(s);"></script>
   </head>
 
   <body hx-boost:inherited="true" hx-indicator:inherited="#in-spinner">

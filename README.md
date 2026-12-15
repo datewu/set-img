@@ -7,8 +7,10 @@ workload, create new workloads, and stream pod logs — all from one page, with 
 token-authenticated endpoint for CI/CD.
 
 The frontend is server-rendered Go `html/template` with [htmx 4.0.2](https://htmx.org)
-served locally from `front/static/` (no CDN dependency), so the UI works without
-a Node.js build step.
+loaded from jsDelivr by default and bundled in `front/static/` as a fallback, so
+the UI works without a Node.js build step. Plus Jakarta Sans also loads from
+Google Fonts by default with a self-hosted woff2 fallback when Google is
+unreachable.
 
 ## Features
 
@@ -156,7 +158,8 @@ kubectl apply -f deploy/deployment.yaml
 Before applying, set `GITHUB-APP-CID` and `GITHUB-APP-SECRET` in
 `deploy/deployment.yaml` (and `R23_URL` if CDN refreshes are wanted) and adjust
 the namespace, host and image tag. The Dockerfile copies `front/` into the
-image, so templates and `front/static/` (including htmx) ship with the binary.
+image, so templates and `front/static/` (including the htmx and font fallback
+assets) ship with the binary.
 
 Tagging a release (`v*.*.*`) triggers `.github/workflows/docker.yml`, which
 builds and pushes the image to GHCR and then POSTs the new tag to the app's
@@ -170,7 +173,7 @@ builds and pushes the image to GHCR and then POSTs the new tag to the app's
 | `cmd/api/` | Routes, handlers, middleware, SSE log and reload handlers |
 | `internal/k8s/` | Kubernetes clients: list/get, image/env updates, scaling, create, logs, ingresses |
 | `internal/auth/` | GitHub token validation |
-| `front/` | `html/template` views, static CSS/SVG and the vendored htmx build |
+| `front/` | `html/template` views, static CSS/SVG, bundled htmx and font fallback assets |
 | `deploy/` | Dockerfiles and Kubernetes manifests |
 | `documents/` | Feature, refinement and issue records |
 
