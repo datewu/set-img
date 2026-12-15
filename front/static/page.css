@@ -865,18 +865,56 @@ select.form-input option {
   width: 96px;
 }
 
-.replicas-input {
-  width: 84px;
-  text-align: center;
+.replicas-group {
+  display: inline-flex;
+  align-items: center;
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-dim);
+  border-radius: 6px;
+  padding-left: 0.5rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.replicas-group:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.15);
+}
+
+.replicas-ready {
   font-weight: 700;
   font-size: 0.85rem;
-  padding: 0.4rem 0.3rem;
-  background-color: rgba(255, 255, 255, 0.05);
-  border-radius: 6px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.replicas-sep {
+  padding: 0 0.1rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.replicas-input {
+  width: 42px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.15rem 0.4rem 0.25rem;
+  background-color: transparent;
+  border: none;
+  border-radius: 0 6px 6px 0;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .replicas-input:focus {
-  background-color: rgba(0, 0, 0, 0.4);
+  border-color: transparent;
+  box-shadow: none;
+  background-color: rgba(0, 0, 0, 0.3);
+}
+
+.replicas-input:focus-visible {
+  outline: none;
 }
 
 .cell-age {

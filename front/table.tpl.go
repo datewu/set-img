@@ -64,11 +64,12 @@ func (t *TableView) AddSts(ss []apps.StatefulSet) {
 }
 
 type Resource struct {
-	Containers []Container
-	Name       string
-	Namespace  string
-	Replicas   int
-	Age        string
+	Containers    []Container
+	Name          string
+	Namespace     string
+	Replicas      int
+	ReadyReplicas int
+	Age           string
 }
 
 type EnvKeyVal struct {
@@ -134,9 +135,10 @@ func newDeployResource(d *apps.Deployment) *Resource {
 		replicas = int(*d.Spec.Replicas)
 	}
 	res := &Resource{
-		Name:      d.Name,
-		Namespace: d.Namespace,
-		Replicas:  replicas,
+		Name:          d.Name,
+		Namespace:     d.Namespace,
+		Replicas:      replicas,
+		ReadyReplicas: int(d.Status.ReadyReplicas),
 	}
 	res.formatAge(d.ObjectMeta.GetCreationTimestamp().Time)
 	containes := d.Spec.Template.Spec.Containers
@@ -158,9 +160,10 @@ func newStsResource(s *apps.StatefulSet) *Resource {
 		replicas = int(*s.Spec.Replicas)
 	}
 	res := &Resource{
-		Name:      s.Name,
-		Namespace: s.Namespace,
-		Replicas:  replicas,
+		Name:          s.Name,
+		Namespace:     s.Namespace,
+		Replicas:      replicas,
+		ReadyReplicas: int(s.Status.ReadyReplicas),
 	}
 	res.formatAge(s.ObjectMeta.GetCreationTimestamp().Time)
 	containes := s.Spec.Template.Spec.Containers

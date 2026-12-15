@@ -64,3 +64,13 @@ the date the change landed (`## YYYY-MM-DD`), not a release version.
 
 - The unused htmx 2 SSE extension (`front/static/htmx.2.0.9.sse.js`).
 - The unreferenced `front/test.html` scratch page.
+
+## 2026-12-15
+
+### Changed
+
+- Workload table: renamed the **Replicas** column to **READY** and rendered
+  it like `kubectl get deploy/sts` as `ready/desired` (e.g. `1/1` or `0/1`).
+  The ready count comes from `status.readyReplicas` and is read-only; only the
+  right-hand desired-replicas input can be edited to scale the workload.
+- Refinement record `documents/refinements/2026-12-15-ready-replicas-cell.md`.

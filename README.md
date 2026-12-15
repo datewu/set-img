@@ -15,7 +15,8 @@ a Node.js build step.
 - Browse Deployments and StatefulSets across one namespace, several
   comma-separated namespaces, or all namespaces.
 - Update a container image or its environment variables in place.
-- Scale a Deployment or StatefulSet from the replicas cell.
+- Scale a Deployment or StatefulSet from the READY cell's desired-replicas
+  field (shown as `ready/desired`, matching `kubectl get deploy/sts`).
 - Create a Deployment or StatefulSet with optional Service, Ingress, PVCs,
   resource limits and environment variables.
 - Stream live pod logs (native `EventSource` / SSE) with a pod selector.
